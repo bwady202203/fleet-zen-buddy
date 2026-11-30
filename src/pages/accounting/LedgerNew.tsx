@@ -39,6 +39,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { toHijri } from "hijri-converter";
 import JournalEntryVoucher, { type JournalVoucherEntry } from "@/components/accounting/JournalEntryVoucher";
+import { OmarCustodyCodeDialog } from "@/components/accounting/OmarCustodyGate";
 
 // Local storage key for favorite accounts
 const FAVORITE_ACCOUNTS_KEY = "ledger_favorite_accounts";
@@ -169,6 +170,8 @@ export default function LedgerNew() {
   const [branches, setBranches] = useState<Branch[]>([]);
   const [selectedAccount, setSelectedAccountRaw] = useState<string>("");
   const [omarCustodyUnlocked, setOmarCustodyUnlocked] = useState(false);
+  const [omarCustodyDialogOpen, setOmarCustodyDialogOpen] = useState(false);
+  const [pendingOmarAccount, setPendingOmarAccount] = useState<string>("");
   const [selectedBranch, setSelectedBranch] = useState<string>("all");
   const [startDate, setStartDate] = useState<string>("");
   const [endDate, setEndDate] = useState<string>("");
@@ -193,12 +196,9 @@ export default function LedgerNew() {
   const setSelectedAccount = (accountId: string) => {
     const acc = accounts.find((a) => a.id === accountId);
     if (acc?.code === "111106" && !omarCustodyUnlocked) {
-      const entered = window.prompt("أدخل رمز التحقق لعرض عهدة عمر");
-      if (entered !== "202020") {
-        if (entered !== null) toast.error("رمز غير صحيح");
-        return;
-      }
-      setOmarCustodyUnlocked(true);
+      setPendingOmarAccount(accountId);
+      setOmarCustodyDialogOpen(true);
+      return;
     }
     setSelectedAccountRaw(accountId);
   };
@@ -1015,6 +1015,16 @@ export default function LedgerNew() {
           )}
         </DialogContent>
       </Dialog>
+
+      {/* Omar custody access code */}
+      <OmarCustodyCodeDialog
+        open={omarCustodyDialogOpen}
+        onOpenChange={setOmarCustodyDialogOpen}
+        onUnlocked={() => {
+          setOmarCustodyUnlocked(true);
+          if (pendingOmarAccount) setSelectedAccountRaw(pendingOmarAccount);
+        }}
+      />
     </div>
   );
 }

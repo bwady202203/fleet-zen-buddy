@@ -11,39 +11,19 @@ import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 import { HandCoins, Printer, Search, Loader2 } from "lucide-react";
 import JournalEntryVoucher, { type JournalVoucherEntry } from "@/components/accounting/JournalEntryVoucher";
+import { OmarCustodyGate } from "@/components/accounting/OmarCustodyGate";
 
 const CUSTODY_CODE = "111106";
 const SOURCE_CODE = "111004";
 
 interface Acc { id: string; code: string; name_ar: string }
 
-const OMAR_CUSTODY_VIEW_CODE = "202020";
-
 export default function OmarCustodyQuickEntry() {
-  const [unlocked, setUnlocked] = useState(false);
-  const [code, setCode] = useState("");
-  if (!unlocked) {
-    return (
-      <div dir="rtl" className="flex min-h-[60vh] items-center justify-center p-4">
-        <Card className="w-full max-w-sm space-y-4 p-6">
-          <h2 className="text-center text-lg font-bold">رمز التحقق — عهدة عمر</h2>
-          <form
-            className="space-y-3"
-            onSubmit={(e) => {
-              e.preventDefault();
-              if (code === OMAR_CUSTODY_VIEW_CODE) setUnlocked(true);
-              else { toast.error("رمز غير صحيح"); setCode(""); }
-            }}
-          >
-            <Label htmlFor="omar-code">أدخل رمز التحقق</Label>
-            <Input id="omar-code" type="password" inputMode="numeric" autoFocus value={code} onChange={(e) => setCode(e.target.value)} />
-            <Button type="submit" className="w-full">دخول</Button>
-          </form>
-        </Card>
-      </div>
-    );
-  }
-  return <OmarCustodyQuickEntryContent />;
+  return (
+    <OmarCustodyGate>
+      <OmarCustodyQuickEntryContent />
+    </OmarCustodyGate>
+  );
 }
 
 function OmarCustodyQuickEntryContent() {
