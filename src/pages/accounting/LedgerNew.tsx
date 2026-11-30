@@ -167,7 +167,8 @@ export default function LedgerNew() {
   const navigate = useNavigate();
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [branches, setBranches] = useState<Branch[]>([]);
-  const [selectedAccount, setSelectedAccount] = useState<string>("");
+  const [selectedAccount, setSelectedAccountRaw] = useState<string>("");
+  const [omarCustodyUnlocked, setOmarCustodyUnlocked] = useState(false);
   const [selectedBranch, setSelectedBranch] = useState<string>("all");
   const [startDate, setStartDate] = useState<string>("");
   const [endDate, setEndDate] = useState<string>("");
@@ -189,6 +190,18 @@ export default function LedgerNew() {
   }, []);
   
   // Favorite accounts state
+  const setSelectedAccount = (accountId: string) => {
+    const acc = accounts.find((a) => a.id === accountId);
+    if (acc?.code === "111106" && !omarCustodyUnlocked) {
+      const entered = window.prompt("أدخل رمز التحقق لعرض عهدة عمر");
+      if (entered !== "202020") {
+        if (entered !== null) toast.error("رمز غير صحيح");
+        return;
+      }
+      setOmarCustodyUnlocked(true);
+    }
+    setSelectedAccountRaw(accountId);
+  };
   const [favoriteAccounts, setFavoriteAccounts] = useState<FavoriteAccount[]>([]);
   const [addFavoritePopoverOpen, setAddFavoritePopoverOpen] = useState(false);
   const [favoriteSearchQuery, setFavoriteSearchQuery] = useState("");
