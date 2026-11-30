@@ -4098,6 +4098,54 @@ export type Database = {
         }
         Relationships: []
       }
+      site_visits: {
+        Row: {
+          city: string | null
+          country: string | null
+          created_at: string
+          id: string
+          ip: string | null
+          isp: string | null
+          latitude: number | null
+          longitude: number | null
+          path: string | null
+          referrer: string | null
+          region: string | null
+          user_agent: string | null
+          user_id: string | null
+        }
+        Insert: {
+          city?: string | null
+          country?: string | null
+          created_at?: string
+          id?: string
+          ip?: string | null
+          isp?: string | null
+          latitude?: number | null
+          longitude?: number | null
+          path?: string | null
+          referrer?: string | null
+          region?: string | null
+          user_agent?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          city?: string | null
+          country?: string | null
+          created_at?: string
+          id?: string
+          ip?: string | null
+          isp?: string | null
+          latitude?: number | null
+          longitude?: number | null
+          path?: string | null
+          referrer?: string | null
+          region?: string | null
+          user_agent?: string | null
+          user_id?: string | null
+        }
+        Relationships: []
+      }
       smart_journal_account_order: {
         Row: {
           account_order: string[]

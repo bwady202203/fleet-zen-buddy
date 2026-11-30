@@ -5,3 +5,6 @@ project_id = "tlogyeikggfslahkexvp"
     verify_jwt = false
   [functions.quick-login]
     verify_jwt = false
+
+[functions.track-visit]
+verify_jwt = false

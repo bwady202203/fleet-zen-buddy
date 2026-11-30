@@ -134,6 +134,13 @@
       "when": 1794757053170,
       "tag": "0018_transport_contacts_location_kind",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1796037228476,
+      "tag": "0019_create_site_visits",
+      "breakpoints": true
     }
   ]
 }

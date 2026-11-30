@@ -74,6 +74,8 @@ const RiyadhBankSmartEntries = lazy(() => import("./pages/accounting/RiyadhBankS
 const BankReconciliation = lazy(() => import("./pages/accounting/BankReconciliation"));
 const RiyadhBankPaymentEntries = lazy(() => import("./pages/accounting/RiyadhBankPaymentEntries"));
 const BankDepositsEntries = lazy(() => import("./pages/accounting/BankDepositsEntries"));
+const SiteVisitsReport = lazy(() => import("./pages/reports/SiteVisitsReport"));
+import VisitTracker from "@/components/analytics/VisitTracker";
 const OmarCustodyQuickEntry = lazy(() => import("./pages/accounting/OmarCustodyQuickEntry"));
 const BankPaymentVoucher = lazy(() => import("./pages/accounting/BankPaymentVoucher"));
 const BankCollectionReceipt = lazy(() => import("./pages/accounting/BankCollectionReceipt"));
@@ -168,6 +170,7 @@ const App = () => {
                         <Toaster />
                         <Sonner />
                         <BrowserRouter>
+                          <VisitTracker />
                           <Suspense fallback={<LoadingCup />} >
                           <Routes>
                             <Route path="/auth" element={<Auth />} />
@@ -224,6 +227,7 @@ const App = () => {
                                   <Route path="/data" element={<DataCards />} />
                                   <Route path="/data-documents" element={<DataDocuments />} />
                                   <Route path="/reports" element={<ReportsHub />} />
+                                  <Route path="/reports/site-visits" element={<SiteVisitsReport />} />
 
                                   <Route path="/hr/portal" element={<HrPortalApp />} />
                                   <Route path="/hr/payroll-app" element={<PayrollApp />} />

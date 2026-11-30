@@ -134,6 +134,7 @@ export const navigationGroups: NavigationGroup[] = [
       { title: "سندات صرف بنك الرياض", path: "/accounting/riyadh-bank-payment", icon: Receipt },
       { title: "الإيداعات البنكية", path: "/accounting/bank-deposits", icon: Landmark },
       { title: "قيد سريع عهدة عمر", path: "/accounting/omar-custody-quick", icon: Wallet },
+      { title: "تقرير زيارات الموقع", path: "/reports/site-visits", icon: Gauge },
     ],
   },
   {
