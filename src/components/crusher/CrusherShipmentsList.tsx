@@ -122,7 +122,7 @@ export default function CrusherShipmentsList({ refreshKey }: { refreshKey: numbe
     i.click();
   };
   const del = async (r: Row) => {
-    if (prompt("أدخل رمز الأمان للحذف") !== "363636") { toast.error("رمز غير صحيح"); return; }
+    if (prompt("أدخل رمز الأمان للحذف") !== "141414") { toast.error("رمز غير صحيح"); return; }
     const { error } = prog.key === "samman" ? await deleteSammanShipment(r.id) : await (supabase as any).from("crusher_shipments").delete().eq("id", r.id);
     if (error) toast.error(error.message); else { toast.success("تم الحذف"); load(); }
   };

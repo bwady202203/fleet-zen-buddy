@@ -562,7 +562,7 @@ export default function RiyadhBankSmartEntries() {
 
   // التراجع عن آخر ترحيل (حذف قيود آخر عملية حفظ)
   const handleUndoPost = async () => {
-    if (undoPostCode !== "363636") {
+    if (undoPostCode !== "141414") {
       toast.error("الرمز السري غير صحيح");
       return;
     }

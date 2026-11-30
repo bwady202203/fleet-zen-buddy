@@ -45,7 +45,7 @@ export default function DataCards() {
   };
 
   const remove = async (row: Row) => {
-    if (prompt("أدخل رمز الحذف") !== "363636") return toast.error("رمز غير صحيح");
+    if (prompt("أدخل رمز الحذف") !== "141414") return toast.error("رمز غير صحيح");
     if (!row._new) {
       const { error } = await supabase.from("data_cards").delete().eq("id", row.id);
       if (error) return toast.error("فشل الحذف");

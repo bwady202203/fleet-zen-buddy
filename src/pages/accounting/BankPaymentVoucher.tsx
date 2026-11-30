@@ -379,7 +379,7 @@ export default function BankPaymentVoucher() {
 
   const handleDelete = async (v: Voucher) => {
     const code = prompt("أدخل رمز التأكيد للحذف:");
-    if (code !== "363636") return toast.error("رمز خاطئ");
+    if (code !== "141414") return toast.error("رمز خاطئ");
     await supabase.from("journal_entries").delete().eq("reference", `payment_voucher_${v.id}`);
     await supabase.from("payment_vouchers").delete().eq("id", v.id);
     toast.success("تم الحذف");

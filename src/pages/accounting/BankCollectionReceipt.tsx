@@ -294,7 +294,7 @@ export default function BankCollectionReceipt() {
 
   const handleDelete = async (v: Receipt) => {
     const code = prompt("أدخل رمز التأكيد للحذف:");
-    if (code !== "363636") return toast.error("رمز خاطئ");
+    if (code !== "141414") return toast.error("رمز خاطئ");
     await supabase.from("journal_entries").delete().eq("reference", `collection_receipt_${v.id}`);
     await supabase.from("collection_receipts").delete().eq("id", v.id);
     toast.success("تم الحذف");
