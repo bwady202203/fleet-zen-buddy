@@ -62,7 +62,7 @@
 .nb-doc {
   direction: rtl; width: 210mm; min-height: 297mm; box-sizing: border-box; padding: 15mm;
   background: hsl(var(--statement-paper)); color: hsl(var(--statement-ink));
-  font-family: Cairo, sans-serif; font-size: 14px;
+  font-family: Cairo, sans-serif; font-size: 18px;
 }
 .nb-doc-head {
   position: relative; display: flex; align-items: flex-end; justify-content: space-between;
@@ -74,19 +74,19 @@
   background: hsl(var(--notebook-accent));
 }
 .nb-doc-title-block { min-width: 0; }
-.nb-doc-eyebrow { margin: 0; color: hsl(var(--notebook-accent)); font-size: 11px; font-weight: 700; }
+.nb-doc-eyebrow { margin: 0; color: hsl(var(--notebook-accent)); font-size: 15px; font-weight: 700; }
 .nb-doc-title { display: flex; align-items: center; gap: 10px; margin: 8px 0 0; }
 .nb-doc-title-mark {
   display: inline-flex; align-items: center; justify-content: center;
-  width: 38px; height: 38px; border-radius: 10px; flex-shrink: 0;
+  width: 50px; height: 50px; border-radius: 12px; flex-shrink: 0;
   background: hsl(var(--notebook-accent)); color: hsl(var(--notebook-on));
 }
 .nb-doc-title-text {
-  color: hsl(var(--notebook-ink)); font-size: 26px; font-weight: 800;
-  letter-spacing: .3px; overflow-wrap: anywhere;
+  color: hsl(var(--notebook-ink)); font-size: 38px; font-weight: 800;
+  letter-spacing: .3px; line-height: 1.35; overflow-wrap: anywhere;
 }
-.nb-doc-meta { margin: 0; font-size: 11px; text-align: left; }
-.nb-doc-meta > div { display: grid; grid-template-columns: 90px minmax(0, 1fr); gap: 8px; padding: 3px 0; }
+.nb-doc-meta { margin: 0; font-size: 15px; text-align: left; }
+.nb-doc-meta > div { display: grid; grid-template-columns: 130px minmax(0, 1fr); gap: 8px; padding: 4px 0; }
 .nb-doc-meta dt { color: hsl(var(--statement-muted)); }
 .nb-doc-meta dd { margin: 0; font-weight: 700; overflow-wrap: anywhere; }
 .nb-item { break-inside: avoid; border: 1px solid hsl(var(--statement-line)); border-radius: 8px; overflow: hidden; }
@@ -96,22 +96,22 @@
 }
 .nb-item-index {
   display: inline-flex; align-items: center; justify-content: center;
-  width: 28px; height: 28px; border-radius: 999px; flex-shrink: 0;
+  width: 40px; height: 40px; border-radius: 999px; flex-shrink: 0;
   background: hsl(var(--notebook-accent)); color: hsl(var(--notebook-on));
 }
 .nb-item-heading {
   margin: 0; min-width: 0; color: hsl(var(--notebook-ink));
-  font-size: 19px; font-weight: 800; letter-spacing: .2px; line-height: 1.5;
+  font-size: 30px; font-weight: 800; letter-spacing: .2px; line-height: 1.5;
   overflow-wrap: anywhere;
 }
 .nb-item-details {
-  margin: 0; padding: 12px; white-space: pre-wrap; line-height: 2;
-  overflow-wrap: anywhere;
+  margin: 0; padding: 16px 14px; white-space: pre-wrap; line-height: 2;
+  font-size: 21px; overflow-wrap: anywhere;
 }
 .nb-item-foot {
   display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px;
-  padding: 9px 12px; border-top: 1px dashed hsl(var(--statement-line));
-  font-size: 11px; color: hsl(var(--statement-muted));
+  padding: 12px 14px; border-top: 1px dashed hsl(var(--statement-line));
+  font-size: 15px; color: hsl(var(--statement-muted));
 }
 .nb-item-when {
   display: inline-flex; align-items: center; gap: 6px;
@@ -121,7 +121,7 @@
 .nb-doc-foot {
   display: flex; justify-content: space-between; gap: 10px; margin-top: 9mm;
   padding-top: 3mm; border-top: 1px solid hsl(var(--statement-line));
-  font-size: 10px; color: hsl(var(--statement-muted));
+  font-size: 13px; color: hsl(var(--statement-muted));
 }
 .notebook-print-root { display: none; }
 @page notebook-a4 { size: A4 portrait; margin: 14mm 14mm 16mm; }

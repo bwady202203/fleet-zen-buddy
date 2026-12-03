@@ -18,8 +18,8 @@ export function ReminderPreviewDocument({ reminder }: { reminder: Reminder }) {
         <div className="nb-doc-title-block">
           <p className="nb-doc-eyebrow">المفكرة<span aria-hidden="true"> — </span>تذكير شخصي</p>
           <h1 className="nb-doc-title">
-            <span className="nb-doc-title-mark" aria-hidden="true"><NotebookPen className="h-5 w-5" /></span>
-            <span className="nb-doc-title-text">معاينة التذكير</span>
+            <span className="nb-doc-title-mark" aria-hidden="true"><NotebookPen className="h-7 w-7" /></span>
+            <span className="nb-doc-title-text">شركة الرمال الناعمة</span>
           </h1>
         </div>
         <dl className="nb-doc-meta">
@@ -29,13 +29,13 @@ export function ReminderPreviewDocument({ reminder }: { reminder: Reminder }) {
 
       <section className="nb-item" aria-label="بيانات التذكير">
         <div className="nb-item-title">
-          <span className="nb-item-index" aria-hidden="true"><Bell className="h-4 w-4" /></span>
+          <span className="nb-item-index" aria-hidden="true"><Bell className="h-5 w-5" /></span>
           <h2 className="nb-item-heading">{reminder.title}</h2>
         </div>
         <p className="nb-item-details">{reminder.details || "لا توجد تفاصيل"}</p>
         <div className="nb-item-foot">
           <span className="nb-item-when">
-            <CalendarClock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <CalendarClock className="h-5 w-5 shrink-0" aria-hidden="true" />
             {reminder.remind_at ? showDateTime(reminder.remind_at) : "بدون موعد"}
           </span>
           <span className="nb-item-created">أُضيف: {showDateTime(reminder.created_at)}</span>
