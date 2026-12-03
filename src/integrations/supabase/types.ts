@@ -3540,8 +3540,10 @@ export type Database = {
           created_at: string
           details: string
           id: string
+          kind: string
           organization_id: string
           remind_at: string | null
+          table_rows: NonNullable<Json>
           title: string
           updated_at: string
           user_id: string
@@ -3551,8 +3553,10 @@ export type Database = {
           created_at?: string
           details?: string
           id?: string
+          kind?: string
           organization_id: string
           remind_at?: string | null
+          table_rows?: NonNullable<Json>
           title: string
           updated_at?: string
           user_id?: string
@@ -3561,8 +3565,10 @@ export type Database = {
           created_at?: string
           details?: string
           id?: string
+          kind?: string
           organization_id?: string
           remind_at?: string | null
+          table_rows?: NonNullable<Json>
           title?: string
           updated_at?: string
           user_id?: string

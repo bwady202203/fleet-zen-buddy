@@ -162,6 +162,13 @@
       "when": 1796288073132,
       "tag": "0022_custody_request_description",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1796310764092,
+      "tag": "0023_notebook_table_kind",
+      "breakpoints": true
     }
   ]
 }

@@ -12,12 +12,46 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { DeleteConfirmationDialog } from "@/components/DeleteConfirmationDialog";
 import { useSpeechToText } from "@/hooks/useSpeechToText";
-import { reminderSchema } from "@/lib/personalReminders";
+import { reminderSchema, normalizeTableRows, sumTableRows, parseCellNumber, type NotebookTableRow } from "@/lib/personalReminders";
+import { Table2 } from "lucide-react";
 import { ReminderPreviewDocument, ReminderPreviewFrame, ReminderPreviewPrintPortal } from "./NotebookPreview";
 
 type Reminder = Tables<"personal_reminders">;
-type ReminderForm = { title: string; details: string; remindAt: string };
-const emptyForm: ReminderForm = { title: "", details: "", remindAt: "" };
+type ReminderForm = { title: string; details: string; remindAt: string; kind: "note" | "table"; rows: NotebookTableRow[] };
+const emptyForm: ReminderForm = { title: "", details: "", remindAt: "", kind: "note", rows: normalizeTableRows([]) };
+const fmt = (n: number) => n.toLocaleString("ar-SA", { maximumFractionDigits: 2 });
+
+function TableEditor({ rows, onChange, idPrefix }: { rows: NotebookTableRow[]; onChange: (rows: NotebookTableRow[]) => void; idPrefix: string }) {
+  const set = (i: number, key: keyof NotebookTableRow, v: string) => onChange(rows.map((row, j) => (j === i ? { ...row, [key]: v.slice(0, 200) } : row)));
+  return (
+    <div className="nb-table-wrap">
+      <table className="nb-table">
+        <thead><tr><th className="w-10">#</th><th>البيان</th><th className="w-40">القيمة</th></tr></thead>
+        <tbody>
+          {rows.map((row, i) => (
+            <tr key={i}>
+              <td className="nb-table-index">{i + 1}</td>
+              <td><Input id={`${idPrefix}-label-${i}`} aria-label={`بيان الصف ${i + 1}`} placeholder="اكتب نصًا" value={row.label} onChange={e => set(i, "label", e.target.value)} /></td>
+              <td><Input id={`${idPrefix}-value-${i}`} aria-label={`قيمة الصف ${i + 1}`} inputMode="decimal" placeholder="رقم أو نص" className={parseCellNumber(row.value) !== null ? "font-bold tabular-nums" : ""} value={row.value} onChange={e => set(i, "value", e.target.value)} /></td>
+            </tr>
+          ))}
+        </tbody>
+        <tfoot><tr><td colSpan={2}>الإجمالي</td><td data-testid="nb-table-total">{fmt(sumTableRows(rows))}</td></tr></tfoot>
+      </table>
+    </div>
+  );
+}
+
+export function TableSummary({ rows }: { rows: NotebookTableRow[] }) {
+  return (
+    <div className="nb-table-wrap">
+      <table className="nb-table nb-table-compact">
+        <tbody>{rows.map((row, i) => <tr key={i}><td>{row.label || "—"}</td><td className="tabular-nums">{row.value || "—"}</td></tr>)}</tbody>
+        <tfoot><tr><td>الإجمالي</td><td>{fmt(sumTableRows(rows))}</td></tr></tfoot>
+      </table>
+    </div>
+  );
+}
 
 function localDateTime(value: string | null) {
   if (!value) return "";
@@ -71,7 +105,7 @@ function ReminderEditor({
       }}
     >
       <div className="flex items-start gap-3">
-        <div className="reminder-symbol shrink-0 rounded-md p-2"><Bell className="h-5 w-5" /></div>
+        <div className="reminder-symbol shrink-0 rounded-md p-2">{form.kind === "table" ? <Table2 className="h-5 w-5" /> : <Bell className="h-5 w-5" />}</div>
         <Input
           id={`${idPrefix}-title`}
           autoFocus
@@ -96,6 +130,7 @@ function ReminderEditor({
           </Button>
         )}
       </div>
+      {form.kind === "table" ? <TableEditor idPrefix={idPrefix} rows={form.rows} onChange={rows => onChange({ ...form, rows })} /> : (
       <div className="space-y-1.5">
         <div className="flex items-center justify-between gap-2">
           <span className="text-xs text-muted-foreground">تفاصيل التذكير</span>
@@ -120,6 +155,7 @@ function ReminderEditor({
           <p className="text-xs text-destructive animate-pulse">جارٍ الاستماع… تحدث الآن</p>
         )}
       </div>
+      )}
       <div className="mt-auto flex flex-wrap items-end justify-between gap-3 border-t border-border pt-3">
         <div className="min-w-0 space-y-1">
           <Label htmlFor={`${idPrefix}-date`} className="text-xs text-muted-foreground">موعد التذكير (اختياري)</Label>
@@ -185,7 +221,8 @@ export default function Notebook() {
       if (!user || !currentOrganizationId) throw new Error("لم يتم تحديد الشركة");
       const values = reminderSchema.parse(form);
       const payload = { title: values.title, details: values.details,
-        remind_at: values.remindAt ? new Date(values.remindAt).toISOString() : null };
+        remind_at: values.remindAt ? new Date(values.remindAt).toISOString() : null,
+        kind: form.kind, table_rows: form.kind === "table" ? normalizeTableRows(form.rows) : [] };
       const request = composing
         ? supabase.from("personal_reminders").insert({ ...payload, user_id: user.id, organization_id: currentOrganizationId })
         : supabase.from("personal_reminders").update(payload).eq("id", expandedId ?? "").eq("user_id", user.id).eq("organization_id", currentOrganizationId);
@@ -225,7 +262,8 @@ export default function Notebook() {
     setComposing(false);
     setPreviewId(null);
     setExpandedId(reminder.id);
-    setForm({ title: reminder.title, details: reminder.details, remindAt: localDateTime(reminder.remind_at) });
+    setForm({ title: reminder.title, details: reminder.details, remindAt: localDateTime(reminder.remind_at),
+      kind: reminder.kind === "table" ? "table" : "note", rows: normalizeTableRows(reminder.table_rows) });
     setFormError("");
   }
 
@@ -235,11 +273,11 @@ export default function Notebook() {
     setFormError("");
   }
 
-  function startCompose() {
+  function startCompose(kind: "note" | "table" = "note") {
     setExpandedId(null);
     setPreviewId(null);
     setComposing(true);
-    setForm(emptyForm);
+    setForm({ ...emptyForm, kind, rows: normalizeTableRows([]) });
     setFormError("");
   }
 
@@ -279,9 +317,16 @@ export default function Notebook() {
           <h2 className="text-2xl font-bold">المفكرة</h2>
           <span className="text-sm text-muted-foreground">{reminders.data?.length ?? 0} تذكير</span>
         </div>
-        <Button onClick={() => (composing ? closeCompose() : startCompose())} disabled={!user || !currentOrganizationId} className="gap-2">
-          {composing ? <X className="h-4 w-4" /> : <Plus className="h-4 w-4" />}{composing ? "إلغاء الإضافة" : "إضافة تذكير"}
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          {!composing && (
+            <Button variant="outline" onClick={() => startCompose("table")} disabled={!user || !currentOrganizationId} className="gap-2">
+              <Table2 className="h-4 w-4" />إضافة جدول
+            </Button>
+          )}
+          <Button onClick={() => (composing ? closeCompose() : startCompose())} disabled={!user || !currentOrganizationId} className="gap-2">
+            {composing ? <X className="h-4 w-4" /> : <Plus className="h-4 w-4" />}{composing ? "إلغاء الإضافة" : "إضافة تذكير"}
+          </Button>
+        </div>
       </div>
       {reminders.isLoading || !currentOrganizationId ? (
         <div className="flex justify-center py-12"><Loader2 className="h-6 w-6 animate-spin text-muted-foreground" aria-label="جاري التحميل" /></div>
@@ -298,7 +343,7 @@ export default function Notebook() {
                   onChange={setForm}
                   error={formError}
                   pending={save.isPending}
-                  submitLabel="حفظ التذكير"
+                  submitLabel={form.kind === "table" ? "حفظ الجدول" : "حفظ التذكير"}
                   onSubmit={submitForm}
                   onCancel={closeCompose}
                 />
@@ -359,10 +404,10 @@ export default function Notebook() {
                   ) : (
                     <div className="flex min-h-56 flex-col gap-4 p-5">
                       <div className="reminder-title-band">
-                        <span className="reminder-title-mark" aria-hidden="true"><Bell className="h-4 w-4" /></span>
+                        <span className="reminder-title-mark" aria-hidden="true">{reminder.kind === "table" ? <Table2 className="h-4 w-4" /> : <Bell className="h-4 w-4" />}</span>
                         <h3 className="reminder-title-text">{reminder.title}</h3>
                       </div>
-                      <p className="whitespace-pre-wrap break-words text-sm leading-7 text-muted-foreground [overflow-wrap:anywhere]">{reminder.details}</p>
+                      {reminder.kind === "table" ? <TableSummary rows={normalizeTableRows(reminder.table_rows)} /> : <p className="whitespace-pre-wrap break-words text-sm leading-7 text-muted-foreground [overflow-wrap:anywhere]">{reminder.details}</p>}
                       <div className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3">
                         <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
                           <CalendarClock className="h-4 w-4 shrink-0" />

@@ -1129,3 +1129,20 @@ All colors MUST be HSL.
 @media (prefers-reduced-motion: reduce) {
   .custody-shake { animation: none; }
 }
+
+/* Notebook table cards */
+.nb-table-wrap { overflow-x: auto; border-radius: 0.75rem; border: 1px solid hsl(var(--border)); }
+.nb-table { width: 100%; border-collapse: collapse; font-size: 0.875rem; }
+.nb-table th { background: var(--notebook-soft, hsl(var(--muted))); color: var(--notebook-ink, inherit); font-weight: 800; padding: 0.55rem 0.6rem; text-align: right; border-bottom: 2px solid var(--notebook-accent, hsl(var(--primary))); }
+.nb-table td { padding: 0.35rem 0.5rem; border-bottom: 1px solid hsl(var(--border)); }
+.nb-table tbody tr:nth-child(even) td { background: hsl(var(--muted) / 0.35); }
+.nb-table-index { text-align: center; font-weight: 700; color: var(--notebook-accent, hsl(var(--primary))); }
+.nb-table tfoot td { font-weight: 800; font-size: 1rem; padding: 0.6rem; background: var(--notebook-soft, hsl(var(--muted))); color: var(--notebook-ink, inherit); border-top: 2px solid var(--notebook-accent, hsl(var(--primary))); }
+.nb-table tfoot td:last-child { font-variant-numeric: tabular-nums; }
+.nb-table-compact td { padding: 0.4rem 0.6rem; }
+.nb-doc-table { width: 100%; border-collapse: collapse; font-size: 19px; margin-top: 8px; }
+.nb-doc-table th { background: var(--notebook-soft, #f3efe6); color: var(--notebook-ink, #222); font-weight: 800; padding: 12px; border: 1px solid #d9d2c3; text-align: right; }
+.nb-doc-table td { padding: 12px; border: 1px solid #e2dccf; }
+.nb-doc-table td:first-child { width: 48px; text-align: center; font-weight: 700; }
+.nb-doc-table td:last-child { width: 30%; font-variant-numeric: tabular-nums; }
+.nb-doc-table tfoot td { font-weight: 800; font-size: 22px; background: var(--notebook-soft, #f3efe6); border-top: 3px solid var(--notebook-accent, #555); }

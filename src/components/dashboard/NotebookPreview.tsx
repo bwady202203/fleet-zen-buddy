@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Bell, CalendarClock, NotebookPen } from "lucide-react";
 import type { Tables } from "@/integrations/supabase/types";
+import { normalizeTableRows, sumTableRows } from "@/lib/personalReminders";
 
 type Reminder = Tables<"personal_reminders">;
 
@@ -32,7 +33,15 @@ export function ReminderPreviewDocument({ reminder }: { reminder: Reminder }) {
           <span className="nb-item-index" aria-hidden="true"><Bell className="h-5 w-5" /></span>
           <h2 className="nb-item-heading">{reminder.title}</h2>
         </div>
-        <p className="nb-item-details">{reminder.details || "لا توجد تفاصيل"}</p>
+        {reminder.kind === "table" ? (
+          <table className="nb-doc-table">
+            <thead><tr><th>#</th><th>البيان</th><th>القيمة</th></tr></thead>
+            <tbody>{normalizeTableRows(reminder.table_rows).map((row, i) => (
+              <tr key={i}><td>{i + 1}</td><td>{row.label || "—"}</td><td>{row.value || "—"}</td></tr>
+            ))}</tbody>
+            <tfoot><tr><td colSpan={2}>الإجمالي</td><td>{sumTableRows(normalizeTableRows(reminder.table_rows)).toLocaleString("ar-SA", { maximumFractionDigits: 2 })}</td></tr></tfoot>
+          </table>
+        ) : <p className="nb-item-details">{reminder.details || "لا توجد تفاصيل"}</p>}
         <div className="nb-item-foot">
           <span className="nb-item-when">
             <CalendarClock className="h-5 w-5 shrink-0" aria-hidden="true" />
