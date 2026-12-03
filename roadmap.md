@@ -26,4 +26,6 @@
 - [x] Make repeated commission-condition entry explicit and move automatic commission to the final field.
 - [x] Add per-driver transport earned commission report and verify totals and date filters.
 - [x] Hide the manager stamp while the side menu is collapsed and verify both states.
+- [x] Add a private notebook tab with saved reminder cards and add/edit/delete actions.
+- [x] Verify reminder saving, editing, deletion and mobile layout.
 - [x] Replace the loading animation with the «صُنِعَ بِإِتْقَان / عُمَر خَضِر» plaque and verify it appears while a screen loads.

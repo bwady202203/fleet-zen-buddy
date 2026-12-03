@@ -15,6 +15,7 @@ import SammanDashboard from "@/components/dashboard/SammanDashboard";
 import { lazy, Suspense, useEffect, useState } from "react";
 
 const GroupApp = lazy(() => import("@/pages/accounting/GroupApp"));
+const Notebook = lazy(() => import("@/components/dashboard/Notebook"));
 
 const Dashboard = () => {
   const { signOut, user, userRole } = useAuth();
@@ -127,6 +128,7 @@ const Dashboard = () => {
               طلب عهدة
             </Button>
             <TabsList className="flex h-auto w-full flex-wrap justify-center gap-1.5 overflow-visible">
+            <TabsTrigger value="notebook" className="home-tab-notebook flex-1 gap-2"><span className="tab-ring" aria-hidden="true" /><TabBurst /><FileText className="h-4 w-4" />المفكرة</TabsTrigger>
             <TabsTrigger value="overview" className="flex-1 data-[state=inactive]:bg-blue-100 data-[state=inactive]:text-blue-900 data-[state=inactive]:hover:bg-blue-200 dark:data-[state=inactive]:bg-blue-950/60 dark:data-[state=inactive]:text-blue-200 data-[state=active]:bg-blue-600 data-[state=active]:text-white data-[state=active]:shadow-blue-300/60"><span className="tab-ring" aria-hidden="true" />
                 <TabBurst />نظرة سريعة</TabsTrigger>
             <TabsTrigger value="accounting" className="flex-1 data-[state=inactive]:bg-emerald-100 data-[state=inactive]:text-emerald-900 data-[state=inactive]:hover:bg-emerald-200 dark:data-[state=inactive]:bg-emerald-950/60 dark:data-[state=inactive]:text-emerald-200 data-[state=active]:bg-emerald-600 data-[state=active]:text-white data-[state=active]:shadow-emerald-300/60"><span className="tab-ring" aria-hidden="true" />
@@ -168,6 +170,12 @@ const Dashboard = () => {
 
           <TabsContent value="overview" dir="rtl">
             <DashboardOverview />
+          </TabsContent>
+
+          <TabsContent value="notebook" dir="rtl">
+            <Suspense fallback={<div className="h-56 animate-pulse bg-muted" />}>
+              <Notebook />
+            </Suspense>
           </TabsContent>
 
           <TabsContent value="accounting" dir="rtl">

@@ -25,6 +25,17 @@
   width: 100%;
 }
 
+.home-tabs [role="tab"].home-tab-notebook {
+  background: hsl(var(--notebook-soft));
+  color: hsl(var(--notebook-ink));
+}
+.home-tabs [role="tab"].home-tab-notebook[data-state="active"] {
+  background: hsl(var(--notebook-accent));
+  color: hsl(var(--notebook-on));
+}
+.reminder-card { border-top: 3px solid hsl(var(--notebook-accent)); }
+.reminder-symbol { color: hsl(var(--notebook-ink)); background: hsl(var(--notebook-soft)); }
+
 .transport-workspace-header { border-top: 3px solid hsl(var(--primary)); }
 .transport-top-tab { position: relative; border-color: hsl(var(--border)); background: hsl(var(--card)); color: hsl(var(--muted-foreground)); box-shadow: var(--panel-shadow); transition: background 180ms ease, border-color 180ms ease, transform 180ms ease; }
 .transport-top-tab:hover { border-color: hsl(var(--primary) / .5); transform: translateY(-2px); }
@@ -99,6 +110,10 @@ All colors MUST be HSL.
     --ring: 217 91% 60%;
 
     --radius: 0.5rem;
+    --notebook-accent: 192 85% 30%;
+    --notebook-soft: 192 60% 94%;
+    --notebook-ink: 192 80% 23%;
+    --notebook-on: 0 0% 100%;
     --group-app-tab: 350 78% 46%;
     --group-app-tab-soft: 350 85% 95%;
     --group-app-tab-ink: 350 75% 28%;
@@ -178,6 +193,9 @@ All colors MUST be HSL.
   }
 
   .dark {
+    --notebook-accent: 192 80% 29%;
+    --notebook-soft: 192 40% 15%;
+    --notebook-ink: 192 65% 80%;
     --group-app-tab: 350 74% 44%;
     --group-app-tab-soft: 350 40% 16%;
     --group-app-tab-ink: 350 85% 85%;
