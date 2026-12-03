@@ -148,6 +148,13 @@
       "when": 1796286237349,
       "tag": "0020_create_personal_reminders",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1796288002175,
+      "tag": "0021_tighten_open_access_rules",
+      "breakpoints": true
     }
   ]
 }
