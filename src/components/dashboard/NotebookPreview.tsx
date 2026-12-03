@@ -18,7 +18,7 @@ export function ReminderPreviewDocument({ reminder }: { reminder: Reminder }) {
         <div className="nb-doc-title-block">
           <p className="nb-doc-eyebrow">المفكرة<span aria-hidden="true"> — </span>تذكير شخصي</p>
           <h1 className="nb-doc-title">
-            <span className="nb-doc-title-mark" aria-hidden="true"><NotebookPen className="h-7 w-7" /></span>
+            <span className="nb-doc-title-mark" aria-hidden="true"><NotebookPen className="h-4 w-4" /></span>
             <span className="nb-doc-title-text">شركة الرمال الناعمة</span>
           </h1>
         </div>
