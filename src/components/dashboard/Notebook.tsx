@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Bell, CalendarClock, Loader2, NotebookPen, Pencil, Plus, Trash2, X } from "lucide-react";
+import { Bell, CalendarClock, Loader2, Mic, MicOff, NotebookPen, Pencil, Plus, Trash2, X } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
 import { useAuth } from "@/contexts/AuthContext";
@@ -11,6 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { DeleteConfirmationDialog } from "@/components/DeleteConfirmationDialog";
+import { useSpeechToText } from "@/hooks/useSpeechToText";
 import { reminderSchema } from "@/lib/personalReminders";
 
 type Reminder = Tables<"personal_reminders">;
@@ -37,6 +38,26 @@ function ReminderEditor({
   onCancel: () => void;
   onDelete?: () => void;
 }) {
+  const [voiceTarget, setVoiceTarget] = useState<"title" | "details" | null>(null);
+  const speech = useSpeechToText(text => {
+    if (voiceTarget === "title") {
+      onChange({ ...form, title: `${form.title ? `${form.title.trimEnd()} ` : ""}${text}`.slice(0, 200) });
+    } else if (voiceTarget === "details") {
+      onChange({ ...form, details: `${form.details ? `${form.details.trimEnd()} ` : ""}${text}`.slice(0, 5000) });
+    }
+  });
+
+  function toggleVoice(target: "title" | "details") {
+    if (speech.listening && voiceTarget === target) { speech.stop(); setVoiceTarget(null); return; }
+    speech.stop();
+    setVoiceTarget(target);
+    speech.start();
+  }
+
+  function voiceLabel(target: "title" | "details") {
+    return speech.listening && voiceTarget === target ? "إيقاف التسجيل" : "تحدث للكتابة";
+  }
+
   return (
     <form
       className="flex min-h-56 flex-col gap-4 p-5"
@@ -59,16 +80,45 @@ function ReminderEditor({
           value={form.title}
           onChange={event => onChange({ ...form, title: event.target.value })}
         />
+        {speech.supported && (
+          <Button
+            type="button"
+            variant="outline"
+            size="icon"
+            className="h-10 w-10 shrink-0"
+            title={voiceLabel("title")}
+            aria-label={voiceLabel("title")}
+            disabled={pending}
+            onClick={() => toggleVoice("title")}
+          >
+            {speech.listening && voiceTarget === "title" ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
+          </Button>
+        )}
       </div>
-      <Textarea
-        id={`${idPrefix}-details`}
-        rows={6}
-        maxLength={5000}
-        placeholder="تفاصيل التذكير"
-        className="min-w-0 leading-7"
-        value={form.details}
-        onChange={event => onChange({ ...form, details: event.target.value })}
-      />
+      <div className="space-y-1.5">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-xs text-muted-foreground">تفاصيل التذكير</span>
+          {speech.supported && (
+            <Button type="button" variant="outline" size="sm" className="h-7 gap-1.5 px-2 text-xs" disabled={pending} onClick={() => toggleVoice("details")}>
+              {speech.listening && voiceTarget === "details"
+                ? <><MicOff className="h-3.5 w-3.5" />إيقاف التسجيل</>
+                : <><Mic className="h-3.5 w-3.5" />تحدث للكتابة</>}
+            </Button>
+          )}
+        </div>
+        <Textarea
+          id={`${idPrefix}-details`}
+          rows={6}
+          maxLength={5000}
+          placeholder="تفاصيل التذكير"
+          className="min-w-0 leading-7"
+          value={form.details}
+          onChange={event => onChange({ ...form, details: event.target.value })}
+        />
+        {speech.listening && voiceTarget === "details" && (
+          <p className="text-xs text-destructive animate-pulse">جارٍ الاستماع… تحدث الآن</p>
+        )}
+      </div>
       <div className="mt-auto flex flex-wrap items-end justify-between gap-3 border-t border-border pt-3">
         <div className="min-w-0 space-y-1">
           <Label htmlFor={`${idPrefix}-date`} className="text-xs text-muted-foreground">موعد التذكير (اختياري)</Label>
