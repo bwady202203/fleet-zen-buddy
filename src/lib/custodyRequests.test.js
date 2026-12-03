@@ -24,4 +24,8 @@ describe("custody request persistence", () => {
     expect(inserted?.organization_id).toBe("organization-1");
     expect(inserted?.amount).toBe(5000);
   });
+  test("saves the custody statement trimmed", async () => {
+    await saveCustodyRequest("organization-1", 5000, "2025-12-13", "  شراء ديزل  ");
+    expect(inserted?.description).toBe("شراء ديزل");
+  });
 });

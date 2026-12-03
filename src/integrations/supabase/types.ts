@@ -1210,6 +1210,7 @@ export type Database = {
           amount: number
           created_at: string
           created_by: string
+          description: string
           id: string
           organization_id: string
           request_date: string
@@ -1220,6 +1221,7 @@ export type Database = {
           amount: number
           created_at?: string
           created_by?: string
+          description?: string
           id?: string
           organization_id: string
           request_date?: string
@@ -1229,6 +1231,7 @@ export type Database = {
           amount?: number
           created_at?: string
           created_by?: string
+          description?: string
           id?: string
           organization_id?: string
           request_date?: string

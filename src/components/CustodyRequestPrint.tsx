@@ -6,6 +6,7 @@ interface CustodyRequestPrintProps {
   amount: number;
   date: string; // YYYY-MM-DD
   requestNo?: string;
+  description?: string;
 }
 
 const BLUE_DARK = "#1e3a8a";
@@ -41,7 +42,7 @@ const fmt = (n: number) =>
   n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 /** مستند طباعة طلب عهدة — مقاس A4 (210×297mm) بحدود مضبوطة */
-export const CustodyRequestDocument = ({ amount, date, requestNo }: CustodyRequestPrintProps) => (
+export const CustodyRequestDocument = ({ amount, date, requestNo, description }: CustodyRequestPrintProps) => (
   <div
     dir="rtl"
     style={{
@@ -140,7 +141,7 @@ export const CustodyRequestDocument = ({ amount, date, requestNo }: CustodyReque
             justifyContent: "space-between",
             alignItems: "flex-start",
             fontSize: "13px",
-            marginBottom: "12mm",
+            marginBottom: "8mm",
             color: "#334155",
           }}
         >
@@ -193,6 +194,15 @@ export const CustodyRequestDocument = ({ amount, date, requestNo }: CustodyReque
           <br />
           <span style={{ fontWeight: 700 }}>({numberToWords(amount)})</span>
           ، وتُحوَّل على حساب بنك الرياض لصرفها حسب توجيهاتكم.
+        </div>
+
+        {/* بيان العهدة */}
+        <div style={{ marginBottom: "6mm" }}>
+          <div style={{ fontSize: "13px", fontWeight: 700, color: BLUE_DARK, marginBottom: "1mm" }}>بيان العهدة:</div>
+          <div style={{ fontSize: "13px", lineHeight: "9mm", minHeight: "27mm", whiteSpace: "pre-wrap", wordBreak: "break-word",
+            backgroundImage: "repeating-linear-gradient(to bottom, transparent 0, transparent calc(9mm - 1px), #94a3b8 calc(9mm - 1px), #94a3b8 9mm)" }}>
+            {description || "\u00a0"}
+          </div>
         </div>
 
         {/* صندوق المبلغ */}
@@ -280,7 +290,7 @@ export const CustodyRequestDocument = ({ amount, date, requestNo }: CustodyReque
 );
 
 /** طباعة طلب العهدة عبر مستند معزول في body */
-export const printCustodyRequest = (amount: number, date: string, requestNo?: string) => {
+export const printCustodyRequest = (amount: number, date: string, requestNo?: string, description?: string) => {
   const host = document.createElement("div");
   host.id = "custody-request-print-document";
   document.body.appendChild(host);
@@ -305,7 +315,7 @@ export const printCustodyRequest = (amount: number, date: string, requestNo?: st
   document.head.appendChild(style);
 
   const root = createRoot(host);
-  root.render(<CustodyRequestDocument amount={amount} date={date} requestNo={requestNo} />);
+  root.render(<CustodyRequestDocument amount={amount} date={date} requestNo={requestNo} description={description} />);
 
   const cleanup = () => {
     root.unmount();

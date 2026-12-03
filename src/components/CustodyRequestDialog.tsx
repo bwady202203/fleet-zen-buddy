@@ -4,7 +4,9 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Eye, Printer, Wallet, Save, Plus } from "lucide-react";
+import { Eye, Printer, Wallet, Save, Plus, Mic, MicOff } from "lucide-react";
+import { Textarea } from "@/components/ui/textarea";
+import { useSpeechToText } from "@/hooks/useSpeechToText";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
@@ -28,6 +30,8 @@ const CustodyRequestDialog = ({ open, onOpenChange }: CustodyRequestDialogProps)
   const [amountRaw, setAmountRaw] = useState("");
   const [date, setDate] = useState(today());
   const [requestNo, setRequestNo] = useState("");
+  const [description, setDescription] = useState("");
+  const speech = useSpeechToText(text => setDescription(d => ((d ? d.trimEnd() + " " : "") + text).slice(0, 600)));
   const [preview, setPreview] = useState(false);
   const [tab, setTab] = useState("new");
   const [savedRecord, setSavedRecord] = useState<CustodyRequestRecord | null>(null);
@@ -43,12 +47,12 @@ const CustodyRequestDialog = ({ open, onOpenChange }: CustodyRequestDialogProps)
   const valid = Number.isFinite(amount) && amount > 0 && /^\d{4}-\d{2}-\d{2}$/.test(date);
 
   const resetForm = () => {
-    setAmountRaw(""); setDate(today()); setRequestNo(""); setSavedRecord(null); setPreview(false); setTab("new");
+    speech.stop(); setAmountRaw(""); setDate(today()); setRequestNo(""); setDescription(""); setSavedRecord(null); setPreview(false); setTab("new");
   };
 
   const openRecord = (record: CustodyRequestRecord) => {
     setSavedRecord(record); setAmountRaw(String(record.amount)); setDate(record.request_date);
-    setRequestNo(record.request_number); setPreview(true);
+    setRequestNo(record.request_number); setDescription(record.description || ""); setPreview(true);
   };
 
   const handleSave = async (showPreview: boolean) => {
@@ -57,7 +61,8 @@ const CustodyRequestDialog = ({ open, onOpenChange }: CustodyRequestDialogProps)
     if (!currentOrganizationId) { toast({ title: "تعذر تحديد الشركة، أعد تسجيل الدخول.", variant: "destructive" }); return; }
     setSaving(true);
     try {
-      const record = await saveCustodyRequest(currentOrganizationId, amount, date);
+      const record = await saveCustodyRequest(currentOrganizationId, amount, date, description);
+      speech.stop();
       setSavedRecord(record); setRequestNo(record.request_number);
       await queryClient.invalidateQueries({ queryKey });
       toast({ title: `تم حفظ طلب العهدة ${record.request_number}` });
@@ -68,7 +73,7 @@ const CustodyRequestDialog = ({ open, onOpenChange }: CustodyRequestDialogProps)
   };
 
   const handlePrint = () => {
-    if (savedRecord) printCustodyRequest(Number(savedRecord.amount), savedRecord.request_date, savedRecord.request_number);
+    if (savedRecord) printCustodyRequest(Number(savedRecord.amount), savedRecord.request_date, savedRecord.request_number, savedRecord.description);
   };
 
   return (
@@ -87,7 +92,7 @@ const CustodyRequestDialog = ({ open, onOpenChange }: CustodyRequestDialogProps)
         {!preview && tab === "register" ? <CustodyRequestRegister
           records={register.data || []} loading={register.isLoading} error={register.isError}
           onRefresh={() => { void register.refetch(); }} onPreview={openRecord}
-          onPrint={record => printCustodyRequest(Number(record.amount), record.request_date, record.request_number)}
+          onPrint={record => printCustodyRequest(Number(record.amount), record.request_date, record.request_number, record.description)}
         /> : !preview ? (
           <div className="space-y-5 py-2">
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -131,6 +136,22 @@ const CustodyRequestDialog = ({ open, onOpenChange }: CustodyRequestDialogProps)
                   className="text-center"
                 />
               </div>
+            </div>
+
+            {/* بيان العهدة */}
+            <div className="space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <Label htmlFor="custody-description">بيان العهدة</Label>
+                {speech.supported && <Button type="button" size="sm" variant={speech.listening ? "destructive" : "outline"} disabled={!!savedRecord || saving}
+                  onClick={speech.listening ? speech.stop : speech.start} className="gap-1.5">
+                  {speech.listening ? <><MicOff className="h-4 w-4" />إيقاف التسجيل</> : <><Mic className="h-4 w-4" />تحدث للكتابة</>}
+                </Button>}
+              </div>
+              <Textarea id="custody-description" rows={3} maxLength={600} value={description} disabled={!!savedRecord || saving}
+                onChange={e => setDescription(e.target.value)} placeholder="اكتب أو تحدث لوصف سبب العهدة…"
+                className="leading-[2.25rem] py-1 bg-[repeating-linear-gradient(to_bottom,transparent_0,transparent_calc(2.25rem-1px),hsl(var(--border))_calc(2.25rem-1px),hsl(var(--border))_2.25rem)] bg-local resize-y" />
+              {speech.listening && <div className="text-xs text-destructive animate-pulse">جارٍ الاستماع… تحدث الآن</div>}
+              {!speech.supported && <div className="text-xs text-muted-foreground">تحويل الصوت غير مدعوم في هذا المتصفح، استخدم Chrome أو Edge.</div>}
             </div>
 
             {/* التفقيط التلقائي */}
@@ -180,7 +201,7 @@ const CustodyRequestDialog = ({ open, onOpenChange }: CustodyRequestDialogProps)
                 طباعة / حفظ PDF
               </Button>
             </div>
-            <CustodyRequestPreview amount={amount} date={date} requestNo={requestNo} />
+            <CustodyRequestPreview amount={amount} date={date} requestNo={requestNo} description={description} />
           </div>
         )}
       </DialogContent>

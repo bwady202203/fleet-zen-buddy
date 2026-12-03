@@ -5,6 +5,7 @@ interface CustodyRequestPreviewProps {
   amount: number;
   date: string;
   requestNo: string;
+  description?: string;
 }
 
 /** Scale only the screen copy; the print document retains its physical A4 size. */
