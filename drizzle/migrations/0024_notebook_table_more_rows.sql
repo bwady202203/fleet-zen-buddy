@@ -1,0 +1,2 @@
+ALTER TABLE public.personal_reminders DROP CONSTRAINT personal_reminders_table_rows_check;
+ALTER TABLE public.personal_reminders ADD CONSTRAINT personal_reminders_table_rows_check CHECK (jsonb_typeof(table_rows) = 'array' AND jsonb_array_length(table_rows) <= 100);

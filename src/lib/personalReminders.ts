@@ -7,10 +7,12 @@ export const reminderSchema = z.object({
 });
 export type NotebookTableRow = { label: string; value: string };
 export const TABLE_ROW_COUNT = 4;
+export const TABLE_MAX_ROWS = 100;
 
 export function normalizeTableRows(raw: unknown): NotebookTableRow[] {
   const list = Array.isArray(raw) ? raw : [];
-  return Array.from({ length: TABLE_ROW_COUNT }, (_, i) => {
+  const length = Math.min(TABLE_MAX_ROWS, Math.max(TABLE_ROW_COUNT, list.length));
+  return Array.from({ length }, (_, i) => {
     const row = (list[i] ?? {}) as Partial<NotebookTableRow>;
     return { label: typeof row.label === "string" ? row.label : "", value: typeof row.value === "string" ? row.value : "" };
   });

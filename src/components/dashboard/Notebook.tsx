@@ -12,7 +12,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { DeleteConfirmationDialog } from "@/components/DeleteConfirmationDialog";
 import { useSpeechToText } from "@/hooks/useSpeechToText";
-import { reminderSchema, normalizeTableRows, sumTableRows, parseCellNumber, type NotebookTableRow } from "@/lib/personalReminders";
+import { reminderSchema, normalizeTableRows, sumTableRows, parseCellNumber, TABLE_MAX_ROWS, TABLE_ROW_COUNT, type NotebookTableRow } from "@/lib/personalReminders";
 import { Table2 } from "lucide-react";
 import { ReminderPreviewDocument, ReminderPreviewFrame, ReminderPreviewPrintPortal } from "./NotebookPreview";
 
@@ -26,18 +26,20 @@ function TableEditor({ rows, onChange, idPrefix }: { rows: NotebookTableRow[]; o
   return (
     <div className="nb-table-wrap">
       <table className="nb-table">
-        <thead><tr><th className="w-10">#</th><th>البيان</th><th className="w-40">القيمة</th></tr></thead>
+        <thead><tr><th className="w-10">#</th><th>البيان</th><th className="w-40">القيمة</th><th className="w-10" /></tr></thead>
         <tbody>
           {rows.map((row, i) => (
             <tr key={i}>
               <td className="nb-table-index">{i + 1}</td>
               <td><Input id={`${idPrefix}-label-${i}`} aria-label={`بيان الصف ${i + 1}`} placeholder="اكتب نصًا" value={row.label} onChange={e => set(i, "label", e.target.value)} /></td>
               <td><Input id={`${idPrefix}-value-${i}`} aria-label={`قيمة الصف ${i + 1}`} inputMode="decimal" placeholder="رقم أو نص" className={parseCellNumber(row.value) !== null ? "font-bold tabular-nums" : ""} value={row.value} onChange={e => set(i, "value", e.target.value)} /></td>
+              <td>{rows.length > TABLE_ROW_COUNT && <Button type="button" size="icon" variant="ghost" className="h-8 w-8 text-destructive" aria-label={`حذف الصف ${i + 1}`} onClick={() => onChange(rows.filter((_, j) => j !== i))}><Trash2 className="h-4 w-4" /></Button>}</td>
             </tr>
           ))}
         </tbody>
-        <tfoot><tr><td colSpan={2}>الإجمالي</td><td data-testid="nb-table-total">{fmt(sumTableRows(rows))}</td></tr></tfoot>
+        <tfoot><tr><td colSpan={2}>الإجمالي</td><td data-testid="nb-table-total">{fmt(sumTableRows(rows))}</td><td /></tr></tfoot>
       </table>
+      {rows.length < TABLE_MAX_ROWS && <Button type="button" variant="outline" size="sm" className="mt-2 gap-1" onClick={() => onChange([...rows, { label: "", value: "" }])}><Plus className="h-4 w-4" />إضافة سطر</Button>}
     </div>
   );
 }

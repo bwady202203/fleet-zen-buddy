@@ -17,3 +17,11 @@ test("table totals add numeric values and skip text", () => {
 test("tables always have four rows", () => {
   expect(normalizeTableRows(null)).toHaveLength(4);
 });
+
+import { normalizeTableRows as nr2 } from "./personalReminders";
+import { test as t2, expect as e2 } from "bun:test";
+t2("table keeps extra rows up to 100, minimum 4", () => {
+  e2(nr2(Array(7).fill({ label: "a", value: "1" })).length).toBe(7);
+  e2(nr2([]).length).toBe(4);
+  e2(nr2(Array(150).fill({})).length).toBe(100);
+});
