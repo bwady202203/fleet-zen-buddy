@@ -1,31 +1,3 @@
-- [x] Add automatic custody request numbers and persistent organization-scoped register.
-- [x] Verify saving, reading back, previewing and printing requests.
-- [x] Add protected Google Sheets violations lookup by residence number and verify real results.
-- [x] Fit custody request preview to mobile screens and verify A4 printing.
-- [x] Add and verify a fresh code prompt each time automatic HR journals are opened.
-- [x] Add and verify employment fields exclusively beneath salary payable accounts.
-- [x] Import and verify uploaded salary payable accounts with residence-number codes.
-- [x] Reduce initial page loading by deferring unused page modules and verify navigation.
-- [x] Add and verify company Google Drive file storage in the documents archive, retaining existing files.
-- [x] Restore complete journal visibility and verify January–September 2026 against stored records (1501 of 3205 entries).
-- [x] Centralize accounting page headers and direct all accounting header arrows to /accounting without altering content or data.
-- [x] Verify direct opening, refresh and header return across 42 accounting destinations, plus desktop/mobile header layout.
-- [x] Unify accounting header and permanent return buttons to the pictured home accounting cards and verify both controls.
-- [x] Add Data Documents below Data with private image/PDF upload and paste, naming, previews, sharing and download.
-- [x] Verify document saving, reloading and download on desktop/mobile.
-- [x] Add empty paste-target document cards and reorder controls; verify paste, saving and retained order.
-- [x] Add monthly daily debit/credit comparison tab in Important Balances with bank statement import.
-- [x] Test date aggregation and differences; verify authenticated import comparison and mobile layout.
-- [x] Move Group App beside Crusher Data, embed its existing screens, and verify authenticated desktop/mobile navigation to its existing access-code screen.
-- [x] Add transport load registration with the eight pictured fields and organization-scoped saving.
-- [x] Verify navigation, saving and reading transport loads back on desktop/mobile.
-- [x] Center transport registration with white fields and supplier/driver search and addition.
-- [x] Add side tabs for contacts and loads, and verify saved-load A4 preview and printing.
-- [x] Add editable weight-based transport commission conditions and automatic calculation.
-- [x] Organize registration form and show saved-load preview/print actions; verify saving and A4 output.
-- [x] Make repeated commission-condition entry explicit and move automatic commission to the final field.
-- [x] Add per-driver transport earned commission report and verify totals and date filters.
-- [x] Hide the manager stamp while the side menu is collapsed and verify both states.
-- [x] Add a private notebook tab with saved reminder cards and add/edit/delete actions.
-- [x] Verify reminder saving, editing, deletion and mobile layout.
-- [x] Replace the loading animation with the «صُنِعَ بِإِتْقَان / عُمَر خَضِر» plaque and verify it appears while a screen loads.
+# Roadmap
+
+- [x] المفكرة: معاينة أنيقة لكل تذكير لوحده (تصميم مميز للعنوان + طباعة A4)

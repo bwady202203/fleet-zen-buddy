@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Bell, CalendarClock, Loader2, Mic, MicOff, NotebookPen, Pencil, Plus, Trash2, X } from "lucide-react";
+import { Bell, CalendarClock, Eye, Loader2, Mic, MicOff, NotebookPen, Pencil, Plus, Printer, Trash2, X } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
 import { useAuth } from "@/contexts/AuthContext";
@@ -13,6 +13,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { DeleteConfirmationDialog } from "@/components/DeleteConfirmationDialog";
 import { useSpeechToText } from "@/hooks/useSpeechToText";
 import { reminderSchema } from "@/lib/personalReminders";
+import { ReminderPreviewDocument, ReminderPreviewFrame, ReminderPreviewPrintPortal } from "./NotebookPreview";
 
 type Reminder = Tables<"personal_reminders">;
 type ReminderForm = { title: string; details: string; remindAt: string };
@@ -158,6 +159,8 @@ export default function Notebook() {
   const [deleting, setDeleting] = useState<Reminder | null>(null);
   const [form, setForm] = useState<ReminderForm>(emptyForm);
   const [formError, setFormError] = useState("");
+  const [previewId, setPreviewId] = useState<string | null>(null);
+  const [printing, setPrinting] = useState<Reminder | null>(null);
 
   const reminders = useQuery({
     queryKey,
@@ -193,6 +196,7 @@ export default function Notebook() {
       const wasNew = composing;
       setComposing(false);
       setExpandedId(null);
+      setPreviewId(null);
       setForm(emptyForm);
       setFormError("");
       await queryClient.invalidateQueries({ queryKey });
@@ -210,6 +214,7 @@ export default function Notebook() {
     },
     onSuccess: async () => {
       setExpandedId(null);
+      setPreviewId(null);
       await queryClient.invalidateQueries({ queryKey });
       toast({ title: "تم حذف التذكير" });
     },
@@ -218,6 +223,7 @@ export default function Notebook() {
 
   function openCard(reminder: Reminder) {
     setComposing(false);
+    setPreviewId(null);
     setExpandedId(reminder.id);
     setForm({ title: reminder.title, details: reminder.details, remindAt: localDateTime(reminder.remind_at) });
     setFormError("");
@@ -231,6 +237,7 @@ export default function Notebook() {
 
   function startCompose() {
     setExpandedId(null);
+    setPreviewId(null);
     setComposing(true);
     setForm(emptyForm);
     setFormError("");
@@ -241,6 +248,20 @@ export default function Notebook() {
     setForm(emptyForm);
     setFormError("");
   }
+
+  function openPreview(reminder: Reminder) {
+    setComposing(false);
+    setExpandedId(null);
+    setPreviewId(reminder.id);
+  }
+
+  useEffect(() => {
+    if (!printing) return;
+    const finish = () => setPrinting(null);
+    window.addEventListener("afterprint", finish);
+    const timer = window.setTimeout(() => { window.print(); setPrinting(null); }, 150);
+    return () => { window.clearTimeout(timer); window.removeEventListener("afterprint", finish); };
+  }, [printing]);
 
   function submitForm() {
     const parsed = reminderSchema.safeParse(form);
@@ -291,22 +312,39 @@ export default function Notebook() {
           )}
           {reminders.data?.map(reminder => {
             const expanded = expandedId === reminder.id;
+            const previewing = previewId === reminder.id;
+            const open = expanded || previewing;
             return (
               <Card
                 key={reminder.id}
                 dir="rtl"
-                className={`reminder-card min-w-0 transition-shadow ${expanded ? "sm:col-span-2 lg:col-span-3" : "cursor-pointer hover:shadow-md"}`}
-                role={expanded ? undefined : "button"}
-                tabIndex={expanded ? -1 : 0}
-                aria-expanded={expanded}
-                title={expanded ? undefined : "اضغط لعرض التذكير وتحريره"}
-                onClick={expanded ? undefined : () => openCard(reminder)}
-                onKeyDown={expanded ? undefined : event => {
+                className={`reminder-card min-w-0 transition-shadow ${open ? "sm:col-span-2 lg:col-span-3" : "cursor-pointer hover:shadow-md"}`}
+                role={open ? undefined : "button"}
+                tabIndex={open ? -1 : 0}
+                aria-expanded={open}
+                title={open ? undefined : "اضغط لعرض التذكير وتحريره"}
+                onClick={open ? undefined : () => openCard(reminder)}
+                onKeyDown={open ? undefined : event => {
                   if (event.key === "Enter" || event.key === " ") { event.preventDefault(); openCard(reminder); }
                 }}
               >
                 <CardContent className="p-0">
-                  {expanded ? (
+                  {previewing ? (
+                    <div className="p-5">
+                      <ReminderPreviewFrame>
+                        <ReminderPreviewDocument reminder={reminder} />
+                      </ReminderPreviewFrame>
+                      <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+                        <span className="text-xs text-muted-foreground">معاينة قبل الطباعة — صفحة A4 واحدة</span>
+                        <div className="flex shrink-0 gap-2">
+                          <Button className="gap-2" onClick={() => setPrinting(reminder)}>
+                            <Printer className="h-4 w-4" />طباعة
+                          </Button>
+                          <Button variant="outline" onClick={() => setPreviewId(null)}>إغلاق المعاينة</Button>
+                        </div>
+                      </div>
+                    </div>
+                  ) : expanded ? (
                     <ReminderEditor
                       idPrefix={`reminder-${reminder.id}`}
                       form={form}
@@ -320,9 +358,9 @@ export default function Notebook() {
                     />
                   ) : (
                     <div className="flex min-h-56 flex-col gap-4 p-5">
-                      <div className="flex items-start gap-3">
-                        <div className="reminder-symbol shrink-0 rounded-md p-2"><Bell className="h-5 w-5" /></div>
-                        <h3 className="min-w-0 flex-1 break-words pt-1 font-bold [overflow-wrap:anywhere]">{reminder.title}</h3>
+                      <div className="reminder-title-band">
+                        <span className="reminder-title-mark" aria-hidden="true"><Bell className="h-4 w-4" /></span>
+                        <h3 className="reminder-title-text">{reminder.title}</h3>
                       </div>
                       <p className="whitespace-pre-wrap break-words text-sm leading-7 text-muted-foreground [overflow-wrap:anywhere]">{reminder.details}</p>
                       <div className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3">
@@ -331,6 +369,10 @@ export default function Notebook() {
                           {reminder.remind_at ? new Date(reminder.remind_at).toLocaleString("ar-SA", { calendar: "gregory", dateStyle: "medium", timeStyle: "short" }) : "بدون موعد"}
                         </span>
                         <div className="flex shrink-0 gap-1">
+                          <Button variant="ghost" size="icon" title="معاينة التذكير" aria-label={`معاينة ${reminder.title}`}
+                            onClick={event => { event.stopPropagation(); openPreview(reminder); }}>
+                            <Eye className="h-4 w-4" />
+                          </Button>
                           <Button variant="ghost" size="icon" title="عرض وتحرير التذكير" aria-label={`عرض وتحرير ${reminder.title}`}
                             onClick={event => { event.stopPropagation(); openCard(reminder); }}>
                             <Pencil className="h-4 w-4" />
@@ -349,6 +391,7 @@ export default function Notebook() {
           })}
         </div>
       )}
+      {printing && <ReminderPreviewPrintPortal reminder={printing} />}
       <DeleteConfirmationDialog open={Boolean(deleting)} onOpenChange={value => { if (!value) setDeleting(null); }} title="حذف التذكير" description={`هل تريد حذف «${deleting?.title ?? ""}»؟`} onConfirm={() => { if (deleting) remove.mutate(deleting.id); }} />
     </section>
   );
