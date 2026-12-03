@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Bell, CalendarClock, Loader2, NotebookPen, Pencil, Plus, Trash2 } from "lucide-react";
+import { Bell, CalendarClock, Loader2, NotebookPen, Pencil, Plus, Trash2, X } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
 import { useAuth } from "@/contexts/AuthContext";
@@ -10,12 +10,12 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { DeleteConfirmationDialog } from "@/components/DeleteConfirmationDialog";
 import { reminderSchema } from "@/lib/personalReminders";
 
 type Reminder = Tables<"personal_reminders">;
-const emptyForm = { title: "", details: "", remindAt: "" };
+type ReminderForm = { title: string; details: string; remindAt: string };
+const emptyForm: ReminderForm = { title: "", details: "", remindAt: "" };
 
 function localDateTime(value: string | null) {
   if (!value) return "";
@@ -23,15 +23,90 @@ function localDateTime(value: string | null) {
   return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
 }
 
+function ReminderEditor({
+  idPrefix, form, onChange, error, pending, submitLabel,
+  onSubmit, onCancel, onDelete,
+}: {
+  idPrefix: string;
+  form: ReminderForm;
+  onChange: (next: ReminderForm) => void;
+  error: string;
+  pending: boolean;
+  submitLabel: string;
+  onSubmit: () => void;
+  onCancel: () => void;
+  onDelete?: () => void;
+}) {
+  return (
+    <form
+      className="flex min-h-56 flex-col gap-4 p-5"
+      onClick={event => event.stopPropagation()}
+      onKeyDown={event => event.stopPropagation()}
+      onSubmit={event => {
+        event.preventDefault();
+        event.stopPropagation();
+        onSubmit();
+      }}
+    >
+      <div className="flex items-start gap-3">
+        <div className="reminder-symbol shrink-0 rounded-md p-2"><Bell className="h-5 w-5" /></div>
+        <Input
+          id={`${idPrefix}-title`}
+          autoFocus
+          maxLength={200}
+          placeholder="عنوان التذكير"
+          className="h-auto min-w-0 flex-1 py-2 font-bold"
+          value={form.title}
+          onChange={event => onChange({ ...form, title: event.target.value })}
+        />
+      </div>
+      <Textarea
+        id={`${idPrefix}-details`}
+        rows={6}
+        maxLength={5000}
+        placeholder="تفاصيل التذكير"
+        className="min-w-0 leading-7"
+        value={form.details}
+        onChange={event => onChange({ ...form, details: event.target.value })}
+      />
+      <div className="mt-auto flex flex-wrap items-end justify-between gap-3 border-t border-border pt-3">
+        <div className="min-w-0 space-y-1">
+          <Label htmlFor={`${idPrefix}-date`} className="text-xs text-muted-foreground">موعد التذكير (اختياري)</Label>
+          <Input
+            id={`${idPrefix}-date`}
+            type="datetime-local"
+            dir="ltr"
+            className="min-w-0"
+            value={form.remindAt}
+            onChange={event => onChange({ ...form, remindAt: event.target.value })}
+          />
+        </div>
+        <div className="flex shrink-0 flex-wrap gap-2">
+          <Button type="submit" disabled={pending} className="gap-2">
+            {pending && <Loader2 className="h-4 w-4 animate-spin" />}{submitLabel}
+          </Button>
+          <Button type="button" variant="outline" disabled={pending} onClick={onCancel}>إغلاق</Button>
+          {onDelete && (
+            <Button type="button" variant="ghost" className="text-destructive" title="حذف التذكير" disabled={pending} onClick={onDelete}>
+              <Trash2 className="h-4 w-4" />
+            </Button>
+          )}
+        </div>
+      </div>
+      {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+    </form>
+  );
+}
+
 export default function Notebook() {
   const { user, currentOrganizationId } = useAuth();
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const queryKey = ["personal-reminders", currentOrganizationId, user?.id];
-  const [open, setOpen] = useState(false);
-  const [editing, setEditing] = useState<Reminder | null>(null);
+  const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [composing, setComposing] = useState(false);
   const [deleting, setDeleting] = useState<Reminder | null>(null);
-  const [form, setForm] = useState(emptyForm);
+  const [form, setForm] = useState<ReminderForm>(emptyForm);
   const [formError, setFormError] = useState("");
 
   const reminders = useQuery({
@@ -58,17 +133,20 @@ export default function Notebook() {
       const values = reminderSchema.parse(form);
       const payload = { title: values.title, details: values.details,
         remind_at: values.remindAt ? new Date(values.remindAt).toISOString() : null };
-      const request = editing
-        ? supabase.from("personal_reminders").update(payload).eq("id", editing.id)
-          .eq("user_id", user.id).eq("organization_id", currentOrganizationId)
-        : supabase.from("personal_reminders").insert({ ...payload, user_id: user.id, organization_id: currentOrganizationId });
+      const request = composing
+        ? supabase.from("personal_reminders").insert({ ...payload, user_id: user.id, organization_id: currentOrganizationId })
+        : supabase.from("personal_reminders").update(payload).eq("id", expandedId ?? "").eq("user_id", user.id).eq("organization_id", currentOrganizationId);
       const { error } = await request.select("id").single();
       if (error) throw error;
     },
     onSuccess: async () => {
-      setOpen(false);
+      const wasNew = composing;
+      setComposing(false);
+      setExpandedId(null);
+      setForm(emptyForm);
+      setFormError("");
       await queryClient.invalidateQueries({ queryKey });
-      toast({ title: editing ? "تم تعديل التذكير" : "تم إضافة التذكير" });
+      toast({ title: wasNew ? "تم إضافة التذكير" : "تم تعديل التذكير" });
     },
     onError: () => setFormError("تعذر حفظ التذكير، حاول مرة أخرى"),
   });
@@ -81,18 +159,46 @@ export default function Notebook() {
       if (error) throw error;
     },
     onSuccess: async () => {
+      setExpandedId(null);
       await queryClient.invalidateQueries({ queryKey });
       toast({ title: "تم حذف التذكير" });
     },
     onError: () => toast({ title: "تعذر حذف التذكير", variant: "destructive" }),
   });
 
-  function openEditor(reminder: Reminder | null) {
-    setEditing(reminder);
-    setForm(reminder ? { title: reminder.title, details: reminder.details, remindAt: localDateTime(reminder.remind_at) } : emptyForm);
+  function openCard(reminder: Reminder) {
+    setComposing(false);
+    setExpandedId(reminder.id);
+    setForm({ title: reminder.title, details: reminder.details, remindAt: localDateTime(reminder.remind_at) });
     setFormError("");
-    setOpen(true);
   }
+
+  function closeCard() {
+    setExpandedId(null);
+    setForm(emptyForm);
+    setFormError("");
+  }
+
+  function startCompose() {
+    setExpandedId(null);
+    setComposing(true);
+    setForm(emptyForm);
+    setFormError("");
+  }
+
+  function closeCompose() {
+    setComposing(false);
+    setForm(emptyForm);
+    setFormError("");
+  }
+
+  function submitForm() {
+    const parsed = reminderSchema.safeParse(form);
+    if (!parsed.success) { setFormError(parsed.error.issues[0]?.message ?? "راجع البيانات"); return; }
+    save.mutate();
+  }
+
+  const hasReminders = Boolean(reminders.data?.length);
 
   return (
     <section className="mx-auto max-w-5xl space-y-6" dir="rtl" aria-label="المفكرة">
@@ -102,58 +208,97 @@ export default function Notebook() {
           <h2 className="text-2xl font-bold">المفكرة</h2>
           <span className="text-sm text-muted-foreground">{reminders.data?.length ?? 0} تذكير</span>
         </div>
-        <Button onClick={() => openEditor(null)} disabled={!user || !currentOrganizationId} className="gap-2">
-          <Plus className="h-4 w-4" />إضافة تذكير
+        <Button onClick={() => (composing ? closeCompose() : startCompose())} disabled={!user || !currentOrganizationId} className="gap-2">
+          {composing ? <X className="h-4 w-4" /> : <Plus className="h-4 w-4" />}{composing ? "إلغاء الإضافة" : "إضافة تذكير"}
         </Button>
       </div>
       {reminders.isLoading || !currentOrganizationId ? (
         <div className="flex justify-center py-12"><Loader2 className="h-6 w-6 animate-spin text-muted-foreground" aria-label="جاري التحميل" /></div>
       ) : reminders.isError ? (
         <div className="py-8 text-center"><p className="mb-3 text-destructive">تعذر تحميل التذكيرات</p><Button variant="outline" onClick={() => reminders.refetch()}>إعادة المحاولة</Button></div>
-      ) : reminders.data?.length === 0 ? (
-        <div className="flex flex-col items-center gap-4 py-14 text-muted-foreground"><NotebookPen className="h-12 w-12" /><p>لا توجد تذكيرات بعد</p></div>
       ) : (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {reminders.data?.map(reminder => (
-            <Card key={reminder.id} className="reminder-card min-w-0">
-              <CardContent className="flex min-h-56 flex-col gap-4 p-5">
-                <div className="flex items-start gap-3">
-                  <div className="reminder-symbol shrink-0 rounded-md p-2"><Bell className="h-5 w-5" /></div>
-                  <h3 className="min-w-0 flex-1 break-words pt-1 font-bold [overflow-wrap:anywhere]">{reminder.title}</h3>
-                </div>
-                <p className="whitespace-pre-wrap break-words text-sm leading-7 text-muted-foreground [overflow-wrap:anywhere]">{reminder.details}</p>
-                <div className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3">
-                  <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                    <CalendarClock className="h-4 w-4 shrink-0" />
-                    {reminder.remind_at ? new Date(reminder.remind_at).toLocaleString("ar-SA", { calendar: "gregory", dateStyle: "medium", timeStyle: "short" }) : "بدون موعد"}
-                  </span>
-                  <div className="flex shrink-0 gap-1">
-                    <Button variant="ghost" size="icon" title="تعديل التذكير" aria-label={`تعديل ${reminder.title}`} onClick={() => openEditor(reminder)}><Pencil className="h-4 w-4" /></Button>
-                    <Button variant="ghost" size="icon" className="text-destructive" title="حذف التذكير" aria-label={`حذف ${reminder.title}`} disabled={remove.isPending} onClick={() => setDeleting(reminder)}><Trash2 className="h-4 w-4" /></Button>
-                  </div>
-                </div>
+          {composing && (
+            <Card className="reminder-card min-w-0 sm:col-span-2 lg:col-span-3">
+              <CardContent className="p-0">
+                <ReminderEditor
+                  idPrefix="reminder-new"
+                  form={form}
+                  onChange={setForm}
+                  error={formError}
+                  pending={save.isPending}
+                  submitLabel="حفظ التذكير"
+                  onSubmit={submitForm}
+                  onCancel={closeCompose}
+                />
               </CardContent>
             </Card>
-          ))}
+          )}
+          {!hasReminders && !composing && (
+            <div className="col-span-full flex flex-col items-center gap-4 py-14 text-muted-foreground">
+              <NotebookPen className="h-12 w-12" /><p>لا توجد تذكيرات بعد</p>
+            </div>
+          )}
+          {reminders.data?.map(reminder => {
+            const expanded = expandedId === reminder.id;
+            return (
+              <Card
+                key={reminder.id}
+                dir="rtl"
+                className={`reminder-card min-w-0 transition-shadow ${expanded ? "sm:col-span-2 lg:col-span-3" : "cursor-pointer hover:shadow-md"}`}
+                role={expanded ? undefined : "button"}
+                tabIndex={expanded ? -1 : 0}
+                aria-expanded={expanded}
+                title={expanded ? undefined : "اضغط لعرض التذكير وتحريره"}
+                onClick={expanded ? undefined : () => openCard(reminder)}
+                onKeyDown={expanded ? undefined : event => {
+                  if (event.key === "Enter" || event.key === " ") { event.preventDefault(); openCard(reminder); }
+                }}
+              >
+                <CardContent className="p-0">
+                  {expanded ? (
+                    <ReminderEditor
+                      idPrefix={`reminder-${reminder.id}`}
+                      form={form}
+                      onChange={setForm}
+                      error={formError}
+                      pending={save.isPending || remove.isPending}
+                      submitLabel="حفظ التعديلات"
+                      onSubmit={submitForm}
+                      onCancel={closeCard}
+                      onDelete={() => setDeleting(reminder)}
+                    />
+                  ) : (
+                    <div className="flex min-h-56 flex-col gap-4 p-5">
+                      <div className="flex items-start gap-3">
+                        <div className="reminder-symbol shrink-0 rounded-md p-2"><Bell className="h-5 w-5" /></div>
+                        <h3 className="min-w-0 flex-1 break-words pt-1 font-bold [overflow-wrap:anywhere]">{reminder.title}</h3>
+                      </div>
+                      <p className="whitespace-pre-wrap break-words text-sm leading-7 text-muted-foreground [overflow-wrap:anywhere]">{reminder.details}</p>
+                      <div className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3">
+                        <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                          <CalendarClock className="h-4 w-4 shrink-0" />
+                          {reminder.remind_at ? new Date(reminder.remind_at).toLocaleString("ar-SA", { calendar: "gregory", dateStyle: "medium", timeStyle: "short" }) : "بدون موعد"}
+                        </span>
+                        <div className="flex shrink-0 gap-1">
+                          <Button variant="ghost" size="icon" title="عرض وتحرير التذكير" aria-label={`عرض وتحرير ${reminder.title}`}
+                            onClick={event => { event.stopPropagation(); openCard(reminder); }}>
+                            <Pencil className="h-4 w-4" />
+                          </Button>
+                          <Button variant="ghost" size="icon" className="text-destructive" title="حذف التذكير" aria-label={`حذف ${reminder.title}`} disabled={remove.isPending}
+                            onClick={event => { event.stopPropagation(); setDeleting(reminder); }}>
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            );
+          })}
         </div>
       )}
-      <Dialog open={open} onOpenChange={value => { if (!save.isPending) setOpen(value); }}>
-        <DialogContent dir="rtl" className="max-h-[90dvh] overflow-y-auto sm:max-w-lg">
-          <DialogHeader><DialogTitle className="text-right">{editing ? "تعديل التذكير" : "إضافة تذكير"}</DialogTitle></DialogHeader>
-          <form className="space-y-4" onSubmit={event => {
-            event.preventDefault();
-            const parsed = reminderSchema.safeParse(form);
-            if (!parsed.success) { setFormError(parsed.error.issues[0]?.message ?? "راجع البيانات"); return; }
-            save.mutate();
-          }}>
-            <div className="space-y-2"><Label htmlFor="reminder-title">عنوان التذكير</Label><Input id="reminder-title" autoFocus maxLength={200} value={form.title} onChange={e => setForm({ ...form, title: e.target.value })} /></div>
-            <div className="space-y-2"><Label htmlFor="reminder-details">التفاصيل</Label><Textarea id="reminder-details" rows={5} maxLength={5000} value={form.details} onChange={e => setForm({ ...form, details: e.target.value })} /></div>
-            <div className="space-y-2"><Label htmlFor="reminder-date">موعد التذكير (اختياري)</Label><Input id="reminder-date" type="datetime-local" dir="ltr" className="min-w-0" value={form.remindAt} onChange={e => setForm({ ...form, remindAt: e.target.value })} /></div>
-            {formError && <p role="alert" className="text-sm text-destructive">{formError}</p>}
-            <div className="flex gap-2"><Button type="submit" disabled={save.isPending} className="gap-2">{save.isPending && <Loader2 className="h-4 w-4 animate-spin" />}حفظ التذكير</Button><Button type="button" variant="outline" disabled={save.isPending} onClick={() => setOpen(false)}>إلغاء</Button></div>
-          </form>
-        </DialogContent>
-      </Dialog>
       <DeleteConfirmationDialog open={Boolean(deleting)} onOpenChange={value => { if (!value) setDeleting(null); }} title="حذف التذكير" description={`هل تريد حذف «${deleting?.title ?? ""}»؟`} onConfirm={() => { if (deleting) remove.mutate(deleting.id); }} />
     </section>
   );
