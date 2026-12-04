@@ -11,7 +11,6 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { useToast } from '@/hooks/use-toast';
 
 const SECURITY_CODE = '141414';
 
@@ -32,7 +31,6 @@ export const DeleteConfirmationDialog: React.FC<DeleteConfirmationDialogProps> =
 }) => {
   const [code, setCode] = useState('');
   const [error, setError] = useState('');
-  const { toast } = useToast();
 
   const handleConfirm = () => {
     if (code === SECURITY_CODE) {
@@ -42,11 +40,6 @@ export const DeleteConfirmationDialog: React.FC<DeleteConfirmationDialogProps> =
       onOpenChange(false);
     } else {
       setError('كود الأمان غير صحيح');
-      toast({
-        title: 'خطأ',
-        description: 'كود الأمان غير صحيح',
-        variant: 'destructive',
-      });
     }
   };
 
@@ -79,23 +72,31 @@ export const DeleteConfirmationDialog: React.FC<DeleteConfirmationDialogProps> =
               setCode(e.target.value);
               setError('');
             }}
-            className={`text-center text-lg tracking-widest ${error ? 'border-red-500' : ''}`}
+            inputMode="numeric"
+            autoComplete="off"
+            className={`text-center text-lg tracking-widest ${error ? 'border-destructive' : ''}`}
             onKeyDown={(e) => {
               if (e.key === 'Enter') {
+                e.preventDefault();
+                e.stopPropagation();
                 handleConfirm();
               }
             }}
           />
           {error && (
-            <p className="text-red-500 text-sm mt-2 text-right">{error}</p>
+            <p role="alert" className="text-destructive text-sm mt-2 text-right">{error}</p>
           )}
         </div>
 
         <AlertDialogFooter className="flex-row-reverse gap-2">
           <AlertDialogCancel onClick={handleClose}>إلغاء</AlertDialogCancel>
           <AlertDialogAction
-            onClick={handleConfirm}
-            className="bg-red-600 hover:bg-red-700"
+            onClick={(event) => {
+              // Radix actions close automatically; only successful verification may close this dialog.
+              event.preventDefault();
+              handleConfirm();
+            }}
+            className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
           >
             تأكيد الحذف
           </AlertDialogAction>
