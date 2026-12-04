@@ -1,5 +1,5 @@
 import AccountingPageHeader from "@/components/accounting/AccountingPageHeader";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -29,6 +29,7 @@ export default function OmarCustodyQuickEntry() {
 function OmarCustodyQuickEntryContent() {
   const { user } = useAuth();
   const [amount, setAmount] = useState("");
+  const amountInput = useRef<HTMLInputElement>(null);
   const [date, setDate] = useState(new Date().toISOString().split("T")[0]);
   const [note, setNote] = useState("");
   const [search, setSearch] = useState("");
@@ -89,7 +90,11 @@ function OmarCustodyQuickEntryContent() {
   };
 
   const handlePick = async (expense: Acc) => {
-    if (!(value > 0)) { toast.error("اكتب المبلغ أولاً"); return; }
+    if (!(value > 0)) {
+      toast.error("اكتب المبلغ أولاً");
+      amountInput.current?.focus();
+      return;
+    }
     if (!custody || !source) { toast.error("حساب عهدة عمر أو بنك الرياض غير موجود"); return; }
     setSaving(true);
     try {
@@ -125,7 +130,7 @@ function OmarCustodyQuickEntryContent() {
         <Card className="p-3 md:p-4 grid gap-3 md:gap-4 md:grid-cols-3">
           <div>
             <Label>المبلغ</Label>
-            <Input autoFocus type="text" inputMode="decimal" value={amount} placeholder="0.00"
+            <Input ref={amountInput} autoFocus type="text" inputMode="decimal" value={amount} placeholder="0.00"
               className="text-2xl font-bold h-14" onChange={(e) => setAmount(e.target.value.replace(/[^\d.]/g, ""))} />
           </div>
           <div><Label>التاريخ</Label><Input type="date" value={date} onChange={(e) => setDate(e.target.value)} className="h-14" /></div>
@@ -143,7 +148,7 @@ function OmarCustodyQuickEntryContent() {
           </div>
           <div className="grid gap-2 grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
             {filtered.map((e) => (
-              <Button key={e.id} variant="outline" disabled={saving || !(value > 0)} onClick={() => handlePick(e)}
+              <Button key={e.id} variant="outline" disabled={saving} onClick={() => handlePick(e)}
                 className="h-auto py-3 flex flex-col items-start text-right whitespace-normal">
                 <span className="font-mono text-xs text-muted-foreground">{e.code}</span>
                 <span className="font-semibold">{e.name_ar}</span>
