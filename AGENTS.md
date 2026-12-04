@@ -29,3 +29,4 @@ Load invoices adapt the supplied standalone five-tag QR logic in an isolated tes
 
 Journal entry previews and printing reuse JournalEntryVoucher with an on-demand body-level print portal; scope print isolation to the active host so other reports cannot hide it.
 Shared deletion confirmation and Omar custody UI gates use tested validators in confirmationCodes; keep existing server permissions authoritative because these codes are confirmation, not authorization.
+Omar quick-entry register loads only its exact reference and active organization in deterministic batches; edits use a security-invoker atomic RPC that rebuilds preserved lines through existing insert/delete triggers so ledger rows and account balances remain synchronized.

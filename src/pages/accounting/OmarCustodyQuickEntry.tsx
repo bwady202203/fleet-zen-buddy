@@ -1,5 +1,5 @@
 import AccountingPageHeader from "@/components/accounting/AccountingPageHeader";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -12,6 +12,10 @@ import { toast } from "sonner";
 import { HandCoins, Printer, Search, Loader2 } from "lucide-react";
 import JournalEntryVoucher, { type JournalVoucherEntry } from "@/components/accounting/JournalEntryVoucher";
 import { OmarCustodyGate } from "@/components/accounting/OmarCustodyGate";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { OMAR_QUICK_REFERENCE } from "@/lib/omarQuickEntries";
+
+const OmarQuickEntriesRegister = lazy(() => import("@/components/accounting/OmarQuickEntriesRegister"));
 
 const CUSTODY_CODE = "111106";
 const SOURCE_CODE = "111004";
@@ -40,6 +44,7 @@ function OmarCustodyQuickEntryContent() {
   const [vouchers, setVouchers] = useState<JournalVoucherEntry[]>([]);
   const [previewOpen, setPreviewOpen] = useState(false);
   const [printing, setPrinting] = useState(false);
+  const [activeTab, setActiveTab] = useState("new");
 
   useEffect(() => {
     (async () => {
@@ -74,7 +79,7 @@ function OmarCustodyQuickEntryContent() {
   const createEntry = async (number: string, description: string, lines: { acc: Acc; debit: number; credit: number }[]) => {
     const { data: serial } = await supabase.rpc("generate_universal_serial", { prefix: "JE" });
     const { data: je, error } = await supabase.from("journal_entries").insert([{
-      entry_number: number, date, description, reference: "omar_custody_quick",
+      entry_number: number, date, description, reference: OMAR_QUICK_REFERENCE,
       created_by: user?.id, universal_serial: serial as string,
     }]).select().single();
     if (error) throw error;
@@ -127,6 +132,12 @@ function OmarCustodyQuickEntryContent() {
         </div>
       </header>
       <main className="container mx-auto px-3 py-4 md:px-4 md:py-6 space-y-4 print:hidden">
+        <Tabs value={activeTab} onValueChange={setActiveTab} dir="rtl">
+          <TabsList className="grid w-full grid-cols-2 sm:max-w-md h-12">
+            <TabsTrigger value="new" className="h-10">قيد جديد</TabsTrigger>
+            <TabsTrigger value="register" className="h-10">القيود المسجلة</TabsTrigger>
+          </TabsList>
+          <TabsContent value="new" className="space-y-4 mt-4">
         <Card className="p-3 md:p-4 grid gap-3 md:gap-4 md:grid-cols-3">
           <div>
             <Label>المبلغ</Label>
@@ -156,13 +167,20 @@ function OmarCustodyQuickEntryContent() {
             ))}
           </div>
         </Card>
+          </TabsContent>
+          <TabsContent value="register" className="mt-4">
+            <Suspense fallback={<Loader2 className="mx-auto my-12 h-7 w-7 animate-spin text-primary" />}>
+              <OmarQuickEntriesRegister expenses={expenses} onPreview={entry => { setVouchers([entry]); setPreviewOpen(true); }} />
+            </Suspense>
+          </TabsContent>
+        </Tabs>
       </main>
 
       <Dialog open={previewOpen} onOpenChange={setPreviewOpen}>
         <DialogContent className="max-w-[96vw] md:max-w-5xl max-h-[92vh] overflow-y-auto print:hidden" dir="rtl">
           <DialogHeader>
             <DialogTitle className="flex items-center justify-between gap-3">
-              <span>معاينة القيدين</span>
+              <span>{vouchers.length === 1 ? "معاينة القيد" : "معاينة القيدين"}</span>
               <Button variant="outline" size="sm" onClick={handlePrint}><Printer className="ml-2 h-4 w-4" />طباعة</Button>
             </DialogTitle>
           </DialogHeader>

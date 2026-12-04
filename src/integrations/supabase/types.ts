@@ -5681,6 +5681,16 @@ export type Database = {
       next_advance_number: { Args: Record<PropertyKey, never>; Returns: string }
       register_premium_load: { Args: { p_load: Json }; Returns: string }
       register_standard_load: { Args: { p_load: Json }; Returns: string }
+      update_omar_quick_entry: {
+        Args: {
+          p_amount: number
+          p_date: string
+          p_description: string
+          p_entry_id: string
+          p_expense_id?: string
+        }
+        Returns: undefined
+      }
       user_in_org: {
         Args: { _org_id: string; _user_id: string }
         Returns: boolean
