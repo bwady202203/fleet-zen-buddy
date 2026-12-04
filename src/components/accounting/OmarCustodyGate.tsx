@@ -11,7 +11,8 @@ import {
 } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 
-export const OMAR_CUSTODY_VIEW_CODE = "202020";
+import { CONFIRMATION_CODE_HINT, isOmarCustodyCodeValid } from "@/lib/confirmationCodes";
+export { OMAR_CUSTODY_VIEW_CODE } from "@/lib/confirmationCodes";
 
 /**
  * Professional access-denied screen used for Omar's custody views.
@@ -33,7 +34,7 @@ export function OmarCustodyDeniedScreen({
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    if (code.trim() === OMAR_CUSTODY_VIEW_CODE) {
+    if (isOmarCustodyCodeValid(code)) {
       onUnlocked();
       return;
     }
@@ -73,6 +74,7 @@ export function OmarCustodyDeniedScreen({
               type="password"
               inputMode="numeric"
               autoComplete="off"
+              aria-describedby="omar-custody-code-hint"
               autoFocus
               dir="ltr"
               placeholder="••••••"
@@ -86,6 +88,9 @@ export function OmarCustodyDeniedScreen({
                 error && "border-destructive focus-visible:ring-destructive",
               )}
             />
+            <p id="omar-custody-code-hint" className="text-sm text-muted-foreground">
+              تلميح: {CONFIRMATION_CODE_HINT}
+            </p>
 
             {error && (
               <p className="text-sm font-bold text-destructive">رمز غير صحيح — تواصل مع المدير</p>

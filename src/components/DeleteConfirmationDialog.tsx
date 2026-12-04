@@ -12,7 +12,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 
-const SECURITY_CODE = '141414';
+import { CONFIRMATION_CODE_HINT, isDeletionConfirmationCodeValid } from '@/lib/confirmationCodes';
 
 interface DeleteConfirmationDialogProps {
   open: boolean;
@@ -33,7 +33,7 @@ export const DeleteConfirmationDialog: React.FC<DeleteConfirmationDialogProps> =
   const [error, setError] = useState('');
 
   const handleConfirm = () => {
-    if (code === SECURITY_CODE) {
+    if (isDeletionConfirmationCodeValid(code)) {
       setCode('');
       setError('');
       onConfirm();
@@ -74,6 +74,7 @@ export const DeleteConfirmationDialog: React.FC<DeleteConfirmationDialogProps> =
             }}
             inputMode="numeric"
             autoComplete="off"
+            aria-describedby="security-code-hint"
             className={`text-center text-lg tracking-widest ${error ? 'border-destructive' : ''}`}
             onKeyDown={(e) => {
               if (e.key === 'Enter') {
@@ -83,6 +84,9 @@ export const DeleteConfirmationDialog: React.FC<DeleteConfirmationDialogProps> =
               }
             }}
           />
+          <p id="security-code-hint" className="mt-2 text-sm text-muted-foreground text-right">
+            تلميح: {CONFIRMATION_CODE_HINT}
+          </p>
           {error && (
             <p role="alert" className="text-destructive text-sm mt-2 text-right">{error}</p>
           )}

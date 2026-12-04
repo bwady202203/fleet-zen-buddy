@@ -28,3 +28,4 @@ Transport driver reports fetch all organization-authorized loads in deterministi
 Load invoices adapt the supplied standalone five-tag QR logic in an isolated tested module, validate and decode the payload before rendering with four-module quiet margins, and reuse stored invoice dates; this keeps other invoice workflows and historical accounting values unchanged.- Site visits are logged once per browser session by the track-visit edge function (IP geolocation via ipwho.is, service-role insert); only admins can read site_visits, so visitor location stays private.
 
 Journal entry previews and printing reuse JournalEntryVoucher with an on-demand body-level print portal; scope print isolation to the active host so other reports cannot hide it.
+Shared deletion confirmation and Omar custody UI gates use tested validators in confirmationCodes; keep existing server permissions authoritative because these codes are confirmation, not authorization.
