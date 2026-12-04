@@ -13,7 +13,7 @@ import { HandCoins, Printer, Search, Loader2 } from "lucide-react";
 import JournalEntryVoucher, { type JournalVoucherEntry } from "@/components/accounting/JournalEntryVoucher";
 import { OmarCustodyGate } from "@/components/accounting/OmarCustodyGate";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { OMAR_QUICK_REFERENCE } from "@/lib/omarQuickEntries";
+import { omarQuickEntryScope } from "@/lib/omarQuickEntries";
 
 const OmarQuickEntriesRegister = lazy(() => import("@/components/accounting/OmarQuickEntriesRegister"));
 
@@ -31,7 +31,7 @@ export default function OmarCustodyQuickEntry() {
 }
 
 function OmarCustodyQuickEntryContent() {
-  const { user } = useAuth();
+  const { user, currentOrganizationId } = useAuth();
   const [amount, setAmount] = useState("");
   const amountInput = useRef<HTMLInputElement>(null);
   const [date, setDate] = useState(new Date().toISOString().split("T")[0]);
@@ -48,7 +48,10 @@ function OmarCustodyQuickEntryContent() {
 
   useEffect(() => {
     (async () => {
+      setCustody(null); setSource(null); setExpenses([]);
+      if (!currentOrganizationId) return;
       const { data } = await supabase.from("chart_of_accounts").select("id, code, name_ar, level")
+        .eq("organization_id", currentOrganizationId)
         .or(`code.eq.${CUSTODY_CODE},code.eq.${SOURCE_CODE},and(code.like.5%,level.gte.4)`).order("code");
       const all = (data || []) as (Acc & { level: number })[];
       setCustody(all.find((a) => a.code === CUSTODY_CODE) || null);
@@ -58,7 +61,7 @@ function OmarCustodyQuickEntryContent() {
     const reset = () => setPrinting(false);
     window.addEventListener("afterprint", reset);
     return () => window.removeEventListener("afterprint", reset);
-  }, []);
+  }, [currentOrganizationId]);
 
   const filtered = useMemo(() => {
     const q = search.trim();
@@ -77,10 +80,11 @@ function OmarCustodyQuickEntryContent() {
   };
 
   const createEntry = async (number: string, description: string, lines: { acc: Acc; debit: number; credit: number }[]) => {
+    const scope = omarQuickEntryScope(user?.id, currentOrganizationId);
     const { data: serial } = await supabase.rpc("generate_universal_serial", { prefix: "JE" });
     const { data: je, error } = await supabase.from("journal_entries").insert([{
-      entry_number: number, date, description, reference: OMAR_QUICK_REFERENCE,
-      created_by: user?.id, universal_serial: serial as string,
+      entry_number: number, date, description, ...scope,
+      universal_serial: serial as string,
     }]).select().single();
     if (error) throw error;
     const { error: lErr } = await supabase.from("journal_entry_lines").insert(lines.map((l) => ({
