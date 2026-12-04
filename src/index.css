@@ -126,7 +126,7 @@
 .notebook-print-root { display: none; }
 @page notebook-a4 { size: A4 portrait; margin: 14mm 14mm 16mm; }
 @media print {
-  body > *:not(.notebook-print-root) { display: none !important; }
+  body:has(> .notebook-print-root) > *:not(.notebook-print-root) { display: none !important; }
   html:has(.notebook-print-root), body:has(.notebook-print-root) {
     margin: 0 !important; padding: 0 !important; min-height: 0 !important;
     height: auto !important; overflow: visible !important;
@@ -1146,3 +1146,27 @@ All colors MUST be HSL.
 .nb-doc-table td:first-child { width: 48px; text-align: center; font-weight: 700; }
 .nb-doc-table td:last-child { width: 30%; font-variant-numeric: tabular-nums; }
 .nb-doc-table tfoot td { font-weight: 800; font-size: 22px; background: var(--notebook-soft, #f3efe6); border-top: 3px solid var(--notebook-accent, #555); }
+
+/* The journal preview and the isolated print host use the same voucher. */
+.journal-voucher-preview { overflow: auto; max-height: 72vh; background: hsl(var(--muted)); }
+.journal-voucher-sheet { width: 186mm; background: hsl(var(--statement-paper)); color: hsl(var(--statement-ink)); font-family: Cairo, sans-serif; letter-spacing: 0; }
+.journal-voucher-table { table-layout: fixed; }
+.journal-voucher-table td, .journal-voucher-table th { overflow-wrap: anywhere; white-space: normal; }
+.journal-voucher-code { width: 11%; }
+.journal-voucher-account { width: 19%; }
+.journal-voucher-description { width: 23%; }
+.journal-voucher-branch { width: 9%; }
+.journal-voucher-center { width: 14%; }
+.journal-voucher-amount { width: 12%; }
+.journal-voucher-print { display: none; }
+@page journal-voucher { size: A4 portrait; margin: 14mm 12mm 16mm; }
+@media print {
+  body:has(> .journal-voucher-print) > *:not(.journal-voucher-print) { display: none !important; }
+  html:has(.journal-voucher-print), body:has(> .journal-voucher-print) { margin: 0 !important; padding: 0 !important; min-height: 0 !important; height: auto !important; overflow: visible !important; }
+  .journal-voucher-print { display: block !important; page: journal-voucher; width: 100%; }
+  .journal-voucher-print, .journal-voucher-print * { visibility: visible !important; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  .journal-voucher-sheet { width: 100%; max-width: none; padding: 0; break-after: page; }
+  .journal-voucher-sheet:last-child { break-after: auto; }
+  .journal-voucher-table thead { display: table-header-group; }
+  .journal-voucher-table tr { break-inside: avoid; }
+}
