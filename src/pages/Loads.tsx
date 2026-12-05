@@ -9,6 +9,15 @@ const Loads = () => {
 
   const sections = [
     {
+      title: "سجل الشحنات",
+      titleEn: "Loads List",
+      description: "عرض جميع الشحنات المسجلة",
+      descriptionEn: "View All Registered Loads",
+      icon: ClipboardList,
+      link: "/loads/list",
+      color: "from-primary to-primary/80"
+    },
+    {
       title: "كشف حساب عميل",
       titleEn: "Customer Statement",
       description: "الرصيد الافتتاحي والفواتير والدفعات",
@@ -43,15 +52,6 @@ const Loads = () => {
       icon: Sparkles,
       link: "/loads/premium-register",
       color: "from-amber-500 to-yellow-600"
-    },
-    {
-      title: "سجل الشحنات",
-      titleEn: "Loads List",
-      description: "عرض وإدارة الشحنات",
-      descriptionEn: "View and Manage Loads",
-      icon: List,
-      link: "/loads/list",
-      color: "from-cyan-500 to-cyan-600"
     },
     {
       title: "سجل الشحنات المطور",

@@ -229,6 +229,7 @@ export const navigationGroups: NavigationGroup[] = [
     icon: Package,
     module: "loads",
     children: [
+      { title: "سجل الشحنات", path: "/loads/list", icon: ClipboardList },
       { title: "نظرة عامة", path: "/loads", icon: LayoutGrid },
       { title: "تسجيل الحمولات", path: "/loads/register", icon: Package },
       { title: "تسجيل حمولة نقل", path: "/loads/transport-register", icon: Truck },
@@ -238,7 +239,6 @@ export const navigationGroups: NavigationGroup[] = [
       { title: "إعدادات التكاليف", path: "/loads/cost-settings", icon: BarChart3 },
       { title: "التقرير العام للتكاليف", path: "/loads/general-cost-report", icon: BarChart3 },
       { title: "استهلاك الديزل", path: "/loads/diesel", icon: BarChart3 },
-      { title: "سجل الشحنات", path: "/loads/list", icon: ClipboardList },
       { title: "السجل المتقدم", path: "/loads/advanced-list", icon: ClipboardList },
       { title: "السجل المبسط", path: "/loads/simple-list", icon: ClipboardList },
       { title: "السائقون", path: "/loads/drivers", icon: Users },
