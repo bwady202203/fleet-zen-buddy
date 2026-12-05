@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Eye, Loader2, Pencil, RefreshCw, Save, Trash2 } from "lucide-react";
+import { Eye, Loader2, Paperclip, Pencil, RefreshCw, Save, Trash2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
@@ -13,6 +13,7 @@ import { fetchAllJournalPages, isJournalDateInRange } from "@/lib/journalEntryLo
 import { OMAR_QUICK_REFERENCE, parseQuickEntryAmount } from "@/lib/omarQuickEntries";
 import type { JournalVoucherEntry } from "./JournalEntryVoucher";
 import { toast } from "sonner";
+import EntryAttachmentsDialog from "./EntryAttachmentsDialog";
 
 type Account = { id: string; code: string; name_ar: string };
 type Entry = {
@@ -43,6 +44,20 @@ export default function OmarQuickEntriesRegister({ expenses, onPreview }: {
   const [expenseId, setExpenseId] = useState("");
   const [busy, setBusy] = useState(false);
   const { requestDelete, DeleteDialog } = useDeleteConfirmation();
+  const [attachFor, setAttachFor] = useState<Entry | null>(null);
+  const [counts, setCounts] = useState<Record<string, number>>({});
+  useEffect(() => {
+    const ids = entries.map(e => e.id);
+    if (!ids.length) return;
+    (async () => {
+      const next: Record<string, number> = {};
+      for (let i = 0; i < ids.length; i += 150) {
+        const { data } = await supabase.from("journal_entry_attachments").select("journal_entry_id").in("journal_entry_id", ids.slice(i, i + 150));
+        (data ?? []).forEach(r => { next[r.journal_entry_id] = (next[r.journal_entry_id] ?? 0) + 1; });
+      }
+      setCounts(next);
+    })();
+  }, [entries]);
 
   useEffect(() => {
     let active = true;
@@ -131,6 +146,7 @@ export default function OmarQuickEntriesRegister({ expenses, onPreview }: {
               <td className="p-3 font-semibold tabular-nums whitespace-nowrap">{money(entry.journal_entry_lines.reduce((sum, l) => sum + (l.debit ?? 0), 0))}</td>
               <td className="p-3"><div className="flex gap-1">
                 <Button variant="ghost" size="icon" title="معاينة القيد" aria-label="معاينة القيد" onClick={() => preview(entry)}><Eye className="h-4 w-4" /></Button>
+                <Button variant="ghost" size="icon" title="المرفقات" aria-label="مرفقات القيد" className="relative" onClick={() => setAttachFor(entry)}><Paperclip className="h-4 w-4" />{counts[entry.id] ? <span className="absolute -top-1 -left-1 min-w-4 h-4 rounded-full bg-primary px-1 text-[10px] leading-4 text-primary-foreground">{counts[entry.id]}</span> : null}</Button>
                 <Button variant="ghost" size="icon" title="تعديل القيد" aria-label="تعديل القيد" disabled={busy} onClick={() => startEdit(entry)}><Pencil className="h-4 w-4" /></Button>
                 <Button variant="ghost" size="icon" title="حذف القيد" aria-label="حذف القيد" className="text-destructive" disabled={busy} onClick={() => remove(entry)}><Trash2 className="h-4 w-4" /></Button>
               </div></td>
@@ -153,5 +169,6 @@ export default function OmarQuickEntriesRegister({ expenses, onPreview }: {
       </DialogContent>
     </Dialog>
     <DeleteDialog />
+    <EntryAttachmentsDialog entryId={attachFor?.id ?? null} entryLabel={attachFor?.universal_serial || attachFor?.entry_number || ""} onClose={() => setAttachFor(null)} onCountChange={(id, n) => setCounts(c => ({ ...c, [id]: n }))} />
   </section>;
 }

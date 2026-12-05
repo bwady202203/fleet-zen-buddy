@@ -183,6 +183,13 @@
       "when": 1796419977550,
       "tag": "0025_update_omar_quick_entry",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1796483083078,
+      "tag": "0026_journal_entry_attachments",
+      "breakpoints": true
     }
   ]
 }
