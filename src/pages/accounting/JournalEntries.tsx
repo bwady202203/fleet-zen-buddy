@@ -220,9 +220,20 @@ const JournalEntries = () => {
 
   // Open entry details when id is provided in URL
   useEffect(() => {
-    if (entryIdFromUrl && displayedEntries.length > 0) {
-      const entry = displayedEntries.find(e => e.id === entryIdFromUrl);
-      if (entry) {
+    if (!entryIdFromUrl) return;
+    let cancelled = false;
+    const openRequestedEntry = async () => {
+      const { data, error } = await supabase
+        .from('journal_entries')
+        .select(JOURNAL_SELECT)
+        .eq('id', entryIdFromUrl)
+        .maybeSingle();
+      if (cancelled) return;
+      if (error || !data) {
+        toast({ title: "تعذر فتح القيد", description: "القيد غير متاح أو لا تملك صلاحية عرضه", variant: "destructive" });
+        return;
+      }
+      const entry = formatJournalEntry(data);
         // Use same logic as handleViewDetails to properly set up the dialog
         setSelectedEntry(entry);
         setEditingEntry({
@@ -230,8 +241,7 @@ const JournalEntries = () => {
           entryNumber: entry.entryNumber,
           date: entry.date,
           description: entry.description,
-          organizationId: entry.organizationId,
-          organizationName: entry.organizationName,
+          organizationId: data.organization_id,
           lines: entry.lines.map((line: any) => ({
             id: line.id,
             accountId: line.accountId,
@@ -250,10 +260,17 @@ const JournalEntries = () => {
         });
         setDetailDialogOpen(true);
         // Clear the id from URL after opening
-        setSearchParams({});
-      }
-    }
-  }, [entryIdFromUrl, displayedEntries, setSearchParams]);
+        setSearchParams((params) => {
+          const next = new URLSearchParams(params);
+          next.delete('id');
+          return next;
+        }, { replace: true });
+    };
+    void openRequestedEntry();
+    return () => { cancelled = true; };
+    // Direct lookup must not depend on the register's month filter or pagination.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [entryIdFromUrl, setSearchParams]);
 
   // إعادة ضبط الصفحة عند تغيير التصفية
   useEffect(() => {

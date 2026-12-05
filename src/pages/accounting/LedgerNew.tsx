@@ -34,12 +34,13 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { ArrowRight, Eye, Printer, Search, X, Plus, Star, Calendar } from "lucide-react";
+import { ArrowRight, Eye, Printer, Search, X, Plus, Star, Calendar, Pencil } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { toHijri } from "hijri-converter";
 import JournalEntryVoucher, { type JournalVoucherEntry } from "@/components/accounting/JournalEntryVoucher";
 import { OmarCustodyCodeDialog } from "@/components/accounting/OmarCustodyGate";
+import { getJournalEntryEditPath } from "@/lib/registerNavigation";
 
 // Local storage key for favorite accounts
 const FAVORITE_ACCOUNTS_KEY = "ledger_favorite_accounts";
@@ -185,6 +186,10 @@ export default function LedgerNew() {
   const [printPreviewOpen, setPrintPreviewOpen] = useState(false);
   const [entryPreviewOpen, setEntryPreviewOpen] = useState(false);
   const [printingEntry, setPrintingEntry] = useState(false);
+  const handleEditEntry = () => {
+    if (!selectedEntryDetail) return;
+    navigate(getJournalEntryEditPath(selectedEntryDetail.id));
+  };
 
   useEffect(() => {
     const reset = () => setPrintingEntry(false);
@@ -917,9 +922,13 @@ export default function LedgerNew() {
       <Dialog open={entryDialogOpen} onOpenChange={setEntryDialogOpen}>
         <DialogContent className="max-w-4xl max-h-[85vh] overflow-hidden print:hidden" dir="rtl">
           <DialogHeader>
-            <DialogTitle className="flex items-center justify-between">
+            <DialogTitle className="flex flex-wrap items-center justify-between gap-3 pr-6">
               <span>تفاصيل القيد</span>
               <div className="flex items-center gap-2">
+                <Button variant="outline" size="sm" onClick={handleEditEntry} disabled={!selectedEntryDetail}>
+                  <Pencil className="ml-2 h-4 w-4" />
+                  تعديل
+                </Button>
                 <Button variant="outline" size="sm" onClick={() => setEntryPreviewOpen(true)} disabled={!voucherEntry}>
                   <Eye className="ml-2 h-4 w-4" />
                   معاينة
@@ -1000,12 +1009,18 @@ export default function LedgerNew() {
       <Dialog open={entryPreviewOpen} onOpenChange={setEntryPreviewOpen}>
         <DialogContent className="max-w-5xl max-h-[92vh] overflow-y-auto print:hidden" dir="rtl">
           <DialogHeader>
-            <DialogTitle className="flex items-center justify-between gap-3">
+            <DialogTitle className="flex flex-wrap items-center justify-between gap-3 pr-6">
               <span>معاينة سند القيد — A4</span>
+              <div className="flex items-center gap-2">
+              <Button variant="outline" size="sm" onClick={handleEditEntry} disabled={!selectedEntryDetail}>
+                <Pencil className="ml-2 h-4 w-4" />
+                تعديل
+              </Button>
               <Button variant="outline" size="sm" onClick={handlePrintEntry}>
                 <Printer className="ml-2 h-4 w-4" />
                 طباعة
               </Button>
+              </div>
             </DialogTitle>
           </DialogHeader>
           {voucherEntry && (

@@ -13,6 +13,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Link, useNavigate } from "react-router-dom";
 import { format } from "date-fns";
 import * as XLSX from "xlsx";
+import { LOADS_MANAGEMENT_PATH } from "@/lib/registerNavigation";
 
 const LoadsList = () => {
   const { toast } = useToast();
@@ -564,9 +565,11 @@ const LoadsList = () => {
         <div className="container mx-auto px-4 py-6">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-4">
-              <Link to="/loads" className="hover:text-primary transition-colors">
-                <ArrowRight className="h-6 w-6" />
-              </Link>
+              <Button asChild variant="ghost" size="icon">
+                <Link to={LOADS_MANAGEMENT_PATH} aria-label="الرجوع إلى إدارة الحمولات" title="الرجوع إلى إدارة الحمولات">
+                  <ArrowRight className="h-6 w-6" />
+                </Link>
+              </Button>
               <div>
                 <h1 className="text-3xl font-bold print:text-2xl">سجل الشحنات / Loads List</h1>
                 <p className="text-muted-foreground mt-1 print:text-xs">عرض جميع الشحنات المسجلة / View All Registered Loads</p>
