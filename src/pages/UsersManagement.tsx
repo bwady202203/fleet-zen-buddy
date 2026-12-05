@@ -234,7 +234,7 @@ const UsersManagement = () => {
       const msg = String(error?.message || '');
       const code = String(error?.code || '');
       if (code === 'weak_password' || msg.toLowerCase().includes('weak')) {
-        toast.error('كلمة المرور ضعيفة أو مستخدمة في تسريبات معروفة، الرجاء اختيار كلمة مرور أقوى (8 أحرف على الأقل مع أرقام ورموز)');
+        toast.error('كلمة المرور يجب أن تكون 6 أحرف أو أرقام على الأقل');
       } else if (msg.includes('User already registered') || code === 'user_already_exists') {
         toast.error('البريد الإلكتروني مسجل مسبقاً');
       } else if (code === 'validation_failed' || msg.toLowerCase().includes('invalid email')) {
