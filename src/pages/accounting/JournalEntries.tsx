@@ -28,6 +28,8 @@ import {
 import { useAccounting, JournalEntryLine } from "@/contexts/AccountingContext";
 import { Link, useNavigate, useLocation, useSearchParams } from "react-router-dom";
 import { ArrowRight, Plus, Printer, Eye, Filter, ClipboardPaste, Save, X, Pencil, FileDown, ChevronDown, ChevronUp, ChevronLeft, ChevronRight, Trash2, BookOpen, RefreshCw, Wrench, Paperclip } from "lucide-react";
+import EntryAttachmentsDialog from "@/components/accounting/EntryAttachmentsDialog";
+import { ImagePlus } from "lucide-react";
 import EntityDocumentsDialog from "@/components/documents/EntityDocumentsDialog";
 import * as XLSX from 'xlsx';
 import { format } from 'date-fns';
@@ -96,6 +98,7 @@ const JournalEntries = () => {
     return () => { cancelled = true; window.removeEventListener("afterprint", reset); };
   }, [printingEntry]);
   const [documentsEntry, setDocumentsEntry] = useState<any>(null);
+  const [attachmentsEntry, setAttachmentsEntry] = useState<any>(null);
   const [detailDialogOpen, setDetailDialogOpen] = useState(false);
   const [selectedEntry, setSelectedEntry] = useState<any>(null);
   const [editingEntry, setEditingEntry] = useState<any>(null);
@@ -2214,6 +2217,16 @@ const JournalEntries = () => {
                                <Button
                                  variant="ghost"
                                  size="icon"
+                                 onClick={() => setAttachmentsEntry(entry)}
+                                 title="مرفقات القيد (لصق صور ومستندات)"
+                                 aria-label="مرفقات القيد"
+                                 className="text-amber-600 hover:bg-amber-500/10"
+                               >
+                                 <ImagePlus className="h-4 w-4" />
+                               </Button>
+                               <Button
+                                 variant="ghost"
+                                 size="icon"
                                  onClick={() => handleViewDetails(entry)}
                                  title="تعديل / Edit"
                                >
@@ -2859,6 +2872,11 @@ const JournalEntries = () => {
             )}
           </DialogContent>
         </Dialog>
+        <EntryAttachmentsDialog
+          entryId={attachmentsEntry?.id ?? null}
+          entryLabel={attachmentsEntry?.entryNumber ?? ""}
+          onClose={() => setAttachmentsEntry(null)}
+        />
         <EntityDocumentsDialog
           open={!!documentsEntry}
           onOpenChange={(open) => !open && setDocumentsEntry(null)}
