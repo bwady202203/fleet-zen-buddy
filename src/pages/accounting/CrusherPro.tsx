@@ -1,4 +1,5 @@
 import AccountingPageHeader from "@/components/accounting/AccountingPageHeader";
+import SammanNavigation from "@/components/samman/SammanNavigation";
 import { useCrusherProgram } from "@/lib/crusherProgram";
 import { listSammanLookup, saveSammanShipment, getSammanDriverBySerial } from "@/lib/sammanData";
 import { useEffect, useMemo, useState } from "react";
@@ -152,6 +153,7 @@ export default function CrusherPro() {
 
   return (
     <div className="shipment-page min-h-screen" dir="rtl">
+      {prog.key === "samman" && <SammanNavigation />}
       <header className="border-b bg-card/90 backdrop-blur">
         <div className="container mx-auto px-4 py-3">
           {prog.key === "samman" ? (<div className="flex items-center gap-3">

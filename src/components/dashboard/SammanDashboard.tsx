@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
+import SammanNavigation from "@/components/samman/SammanNavigation";
 
 const numberFormat = new Intl.NumberFormat("ar-SA", { maximumFractionDigits: 2 });
 
@@ -86,6 +87,7 @@ const SammanDashboard = () => {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-background via-background to-amber-500/5" dir="rtl">
+      <SammanNavigation />
       <main className="container mx-auto max-w-5xl px-4 py-10">
         <header className="mb-8 overflow-hidden rounded-3xl border border-amber-200/70 bg-gradient-to-l from-amber-500 via-amber-600 to-yellow-700 p-6 text-white shadow-lg sm:p-8">
           <div className="flex flex-wrap items-center justify-between gap-4">
