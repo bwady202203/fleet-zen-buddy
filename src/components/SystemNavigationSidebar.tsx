@@ -230,6 +230,7 @@ export const navigationGroups: NavigationGroup[] = [
     module: "loads",
     children: [
       { title: "سجل الشحنات", path: "/loads/list", icon: ClipboardList },
+      { title: "تقرير عدد الشحنات", path: "/loads/count-report", icon: ClipboardList },
       { title: "نظرة عامة", path: "/loads", icon: LayoutGrid },
       { title: "تسجيل الحمولات", path: "/loads/register", icon: Package },
       { title: "تسجيل حمولة نقل", path: "/loads/transport-register", icon: Truck },

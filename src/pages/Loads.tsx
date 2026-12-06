@@ -18,6 +18,15 @@ const Loads = () => {
       color: "from-primary to-primary/80"
     },
     {
+      title: "تقرير عدد الشحنات",
+      titleEn: "Loads Count Report",
+      description: "عدد الشحنات حسب الشركة والوقت",
+      descriptionEn: "Loads count by company and time",
+      icon: FileText,
+      link: "/loads/count-report",
+      color: "from-indigo-500 to-indigo-600"
+    },
+    {
       title: "كشف حساب عميل",
       titleEn: "Customer Statement",
       description: "الرصيد الافتتاحي والفواتير والدفعات",

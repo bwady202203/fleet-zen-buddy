@@ -93,6 +93,7 @@ const CompanyMaterialPrices = lazy(() => import("./pages/loads/CompanyMaterialPr
 const CostSettings = lazy(() => import("./pages/loads/CostSettings"));
 const GeneralCostReport = lazy(() => import("./pages/loads/GeneralCostReport"));
 const DieselConsumption = lazy(() => import("./pages/loads/DieselConsumption"));
+const LoadsCountReport = lazy(() => import("./pages/loads/LoadsCountReport"));
 const LoadsList = lazy(() => import("./pages/loads/LoadsList"));
 const AdvancedLoadsList = lazy(() => import("./pages/loads/AdvancedLoadsList"));
 const SimpleLoadsList = lazy(() => import("./pages/loads/SimpleLoadsList"));
@@ -264,6 +265,7 @@ const App = () => {
                                   <Route path="/loads/general-cost-report" element={<GeneralCostReport />} />
                                   <Route path="/loads/diesel" element={<DieselConsumption />} />
                                   <Route path="/loads/list" element={<LoadsList />} />
+                                  <Route path="/loads/count-report" element={<LoadsCountReport />} />
                                   <Route path="/loads/advanced-list" element={<AdvancedLoadsList />} />
                                   <Route path="/loads/simple-list" element={<SimpleLoadsList />} />
                                   <Route path="/loads/edit/:id" element={<EditLoad />} />
