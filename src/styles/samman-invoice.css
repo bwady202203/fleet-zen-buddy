@@ -23,6 +23,7 @@
 .si-verification span { font-size:11px; color:hsl(var(--statement-muted)); }
 .si-verification strong { font-size:17px; font-weight:800; color:hsl(var(--statement-accent)); margin:2mm 0; }
 .si-page-number { text-align:right; margin-top:4mm; font-size:10px; color:hsl(var(--statement-muted)); }
+.si-diesel { display:flex; align-items:center; justify-content:space-between; gap:4mm; margin-top:3mm; padding:2mm 4mm; border:1px solid hsl(var(--statement-line)); background:hsl(var(--statement-soft)); color:hsl(var(--statement-accent)); font-size:14px; font-weight:700; break-inside:avoid; }
 .si-preview { width:100%; overflow:hidden; }
 .si-scaled { width:190mm; transform-origin:top right; }
 .samman-invoice-print { display:none; }

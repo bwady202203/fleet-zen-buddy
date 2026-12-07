@@ -11,6 +11,7 @@ import SammanNavigation from "@/components/samman/SammanNavigation";
 import SammanReturnLink from "@/components/samman/SammanReturnLink";
 import { clientMaterialPriceSchema, readAllSammanRows } from "@/lib/sammanClientPrices";
 import { toast } from "sonner";
+import { DIESEL_CITIES } from "@/lib/sammanDiesel";
 
 export default function SammanClient() {
   const { clientId } = useParams();
@@ -22,6 +23,7 @@ export default function SammanClient() {
   const [saving, setSaving] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [name, setName] = useState(""); const [phone, setPhone] = useState(""); const [address, setAddress] = useState("");
+  const [dieselCity, setDieselCity] = useState("");
   useEffect(() => {
     setClient(null); setPrices({}); setSavedPrices({}); setLoading(true);
     if (!clientId || !currentOrganizationId) return;
@@ -35,6 +37,7 @@ export default function SammanClient() {
       if (result.error) throw result.error;
       setClient(result.data); setMaterials(materialRows);
       setName(result.data?.name || ""); setPhone(result.data?.phone || ""); setAddress(result.data?.address || "");
+      setDieselCity(result.data?.diesel_city || "");
       const next = Object.fromEntries(priceRows.map((r: any) => [r.material_type_id, String(r.unit_price)]));
       setPrices(next); setSavedPrices(next);
     }).catch((error) => { if (active) toast.error(error.message); }).finally(() => { if (active) setLoading(false); });
@@ -56,7 +59,7 @@ export default function SammanClient() {
   const saveClient = async () => {
     if (!clientId || !currentOrganizationId || !name.trim()) return;
     setSaving("client");
-    const { data, error } = await (supabase as any).from("samman_clients").update({ name: name.trim(), phone: phone.trim() || null, address: address.trim() || null })
+    const { data, error } = await (supabase as any).from("samman_clients").update({ name: name.trim(), phone: phone.trim() || null, address: address.trim() || null, diesel_city: dieselCity || null })
       .eq("id", clientId).eq("organization_id", currentOrganizationId).select("*").single();
     if (error) toast.error(error.message); else { setClient(data); toast.success("تم حفظ بيانات العميل"); }
     setSaving(null);
@@ -72,6 +75,7 @@ export default function SammanClient() {
           <TabsContent value="details" className="space-y-4">
             {[{ label: "اسم العميل", value: name, set: setName }, { label: "الهاتف", value: phone, set: setPhone }, { label: "العنوان", value: address, set: setAddress }].map((f) =>
               <div className="space-y-2" key={f.label}><Label>{f.label}</Label><Input aria-label={f.label} value={f.value} onChange={(e) => f.set(e.target.value)} /></div>)}
+            <div className="space-y-2"><Label htmlFor="client-diesel-city">موقع الوصول — مدينة الديزل</Label><select id="client-diesel-city" className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm" value={dieselCity} onChange={(e) => setDieselCity(e.target.value)}><option value="">غير محدد</option>{DIESEL_CITIES.map((city) => <option key={city.value} value={city.value}>{city.label}</option>)}</select></div>
             <Button disabled={!!saving} onClick={saveClient}><Save className="ml-2 h-4 w-4" />حفظ بيانات العميل</Button>
           </TabsContent>
           <TabsContent value="materials" className="space-y-3"><h2 className="font-bold">أسعار المواد — {client.name}</h2>

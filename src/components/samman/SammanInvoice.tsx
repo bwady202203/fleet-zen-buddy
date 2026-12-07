@@ -18,6 +18,7 @@ export function SammanInvoiceDocument({ row }: { row: any }) {
     <h3 className="si-section-title">بيانات الوزن</h3><div className="si-weights">{[["الوزن الفارغ", row.empty_weight], ["الوزن القائم", row.full_weight], ["الوزن الصافي", net]].map(([label, value]) => <section key={String(label)}><span>{String(label)}</span><strong>{number(value)}</strong><small>كجم</small></section>)}</div>
     <div className="si-signatures">{["توقيع السائق", "توقيع المستلم", "توقيع المسؤول"].map(label => <div key={label}><span>{label}</span><div /></div>)}</div>
     <footer className="si-verification"><div><span>رقم الفاتورة</span><strong dir="ltr">{row.invoice_number || "—"}</strong><span>السريال المستخدم</span><b dir="ltr">{row.previous_serial || "—"}</b></div><div><span>رقم السريال الجديد</span><strong dir="ltr">{row.serial_number || "—"}</strong><span>رمز التحقق</span></div><QRCodeSVG value={JSON.stringify({ document: row.id, invoice: row.invoice_number, serial: row.serial_number, previousSerial: row.previous_serial, netKg: net, amount: Number(row.invoice_value || 0) })} size={100} marginSize={4} fgColor="hsl(var(--statement-ink))" bgColor="hsl(var(--statement-paper))" /></footer>
+    <div className="si-diesel"><span>الديزل</span><strong>{row.diesel_amount === null || row.diesel_amount === undefined ? "غير محدد" : `${number(row.diesel_amount)} ر.س`}</strong></div>
     <div className="si-page-number">صفحة 1 / 1</div>
   </article>;
 }

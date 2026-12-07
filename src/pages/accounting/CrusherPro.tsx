@@ -7,6 +7,8 @@ import { findSammanMaterialPrice } from "@/lib/sammanClientPrices";
 import { calculateSammanInvoice } from "@/lib/sammanPricing";
 import SammanInvoicePreview from "@/components/samman/SammanInvoice";
 import { canSaveSammanShipment, isSammanSerialAvailable } from "@/lib/sammanRegistration";
+import { clientDieselDestination } from "@/lib/sammanDiesel";
+import { readAllSammanRows } from "@/lib/sammanClientPrices";
 import { listSammanLookup, saveSammanShipment, getSammanDriverBySerial } from "@/lib/sammanData";
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
@@ -68,8 +70,10 @@ export default function CrusherPro() {
   const [orgId, setOrgId] = useState<string | null>(null);
   const [drivers, setDrivers] = useState<string[]>([]);
   const [suppliers, setSuppliers] = useState<string[]>([]);
+  const [dieselVehicles, setDieselVehicles] = useState<string[]>([]);
   const [clients, setClients] = useState<string[]>([]);
   const [clientIds, setClientIds] = useState<Record<string, string>>({});
+  const [clientDestinations, setClientDestinations] = useState<Record<string, string>>({});
   const [materialIds, setMaterialIds] = useState<Record<string, string>>({});
   const [price, setPrice] = useState<number | null>(null);
   const [loadingPrice, setLoadingPrice] = useState(false);
@@ -88,6 +92,16 @@ export default function CrusherPro() {
   const set = (k: keyof typeof empty) => (e: any) => setF((p) => ({ ...p, [k]: e.target.value }));
 
   useEffect(() => {
+    setDieselVehicles([]);
+    if (prog.key !== "samman" || !currentOrganizationId) return;
+    let active = true;
+    readAllSammanRows("samman_vehicle_diesel_settings", currentOrganizationId, "vehicle_name,id")
+      .then((rows) => { if (active) setDieselVehicles(rows.map((row) => row.vehicle_name)); })
+      .catch((error) => { if (active) toast.error(error.message); });
+    return () => { active = false; };
+  }, [prog.key, currentOrganizationId, refresh]);
+
+  useEffect(() => {
     (async () => {
       const { data: u } = await supabase.auth.getUser();
       if (!u.user) return;
@@ -100,6 +114,7 @@ export default function CrusherPro() {
         const names = (a: any[]) => Array.from(new Set(a.map((x) => x.name).filter(Boolean))) as string[];
         setDrivers(names(d)); setSuppliers(names(s2)); setClients(names(c));
         setClientIds(Object.fromEntries(c.map((row) => [row.name, row.id])));
+        setClientDestinations(Object.fromEntries(c.map((row) => [row.name, row.raw.diesel_city || ""])));
         setMaterialIds(Object.fromEntries(m.map((row) => [row.name, row.id])));
         setSerials(names(sr.filter((x) => x.raw.status === "available"))); if (m.length) setMaterials(names(m));
         return;
@@ -276,8 +291,10 @@ export default function CrusherPro() {
               </select>
             </F>
             <F label="رقم الشاحنة | Shipment Number">
-              <Input className={inp} value={f.shipment} onChange={set("shipment")} />
+              <Input className={inp} value={f.shipment} onChange={set("shipment")} list={prog.key === "samman" ? "samman-diesel-vehicles" : undefined} />
+              {prog.key === "samman" && <datalist id="samman-diesel-vehicles">{dieselVehicles.map((name) => <option key={name} value={name} />)}</datalist>}
             </F>
+            {prog.key === "samman" && <F label="موقع الوصول"><Input aria-label="موقع الوصول" className={inp} readOnly value={clientDieselDestination(f.client, clientDestinations)} /></F>}
             <F label="اسم المورد | Supplier Name">
               <select className={sel} value={f.supplier} onChange={set("supplier")}>
                 <option value="">اختر المورد | Select Supplier</option>

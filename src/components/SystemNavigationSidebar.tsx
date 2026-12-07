@@ -12,6 +12,7 @@ import {
   CheckCircle2,
   Contact,
   Factory,
+  Fuel,
   FileCheck2,
   FileImage,
   FileSpreadsheet,
@@ -114,6 +115,7 @@ export const navigationGroups: NavigationGroup[] = [
       { title: "الشركات", path: "/samman/data?tab=company" },
       { title: "الموردين", path: "/samman/data?tab=supplier" },
       { title: "العملاء", path: "/samman/data?tab=client", icon: Contact },
+      { title: "إعدادات الديزل", path: "/samman/diesel-settings", icon: Fuel },
     ],
   },
   {

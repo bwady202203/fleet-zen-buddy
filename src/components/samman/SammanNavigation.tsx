@@ -1,4 +1,4 @@
-import { Building2, ClipboardCheck, CheckCircle2, ClipboardList, Contact, Hash, PackageOpen, Truck, Users } from "lucide-react";
+import { Building2, ClipboardCheck, CheckCircle2, ClipboardList, Contact, Fuel, Hash, PackageOpen, Truck, Users } from "lucide-react";
 import { Link, useLocation } from "react-router-dom";
 import "@/styles/samman.css";
 
@@ -12,6 +12,7 @@ const items = [
   { title: "الشركات", path: "/samman/data?tab=company", icon: Building2, tab: "company" },
   { title: "الموردين", path: "/samman/data?tab=supplier", icon: PackageOpen, tab: "supplier" },
   { title: "العملاء", path: "/samman/data?tab=client", icon: Contact, tab: "client" },
+  { title: "إعدادات الديزل", path: "/samman/diesel-settings", icon: Fuel },
 ];
 
 const SammanNavigation = () => {

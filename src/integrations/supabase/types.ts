@@ -3875,6 +3875,7 @@ export type Database = {
         Row: {
           address: string | null
           created_at: string
+          diesel_city: string | null
           id: string
           kilometers_per_shipment: number
           name: string
@@ -3885,6 +3886,7 @@ export type Database = {
         Insert: {
           address?: string | null
           created_at?: string
+          diesel_city?: string | null
           id?: string
           kilometers_per_shipment?: number
           name: string
@@ -3894,6 +3896,7 @@ export type Database = {
         Update: {
           address?: string | null
           created_at?: string
+          diesel_city?: string | null
           id?: string
           kilometers_per_shipment?: number
           name?: string
@@ -4129,6 +4132,8 @@ export type Database = {
           company_registration: string | null
           created_at: string
           created_by: string | null
+          diesel_amount: number | null
+          diesel_city: string | null
           document_number: number
           drive_file_id: string | null
           drive_file_url: string | null
@@ -4177,6 +4182,8 @@ export type Database = {
           company_registration?: string | null
           created_at?: string
           created_by?: string | null
+          diesel_amount?: number | null
+          diesel_city?: string | null
           document_number?: number
           drive_file_id?: string | null
           drive_file_url?: string | null
@@ -4224,6 +4231,8 @@ export type Database = {
           company_registration?: string | null
           created_at?: string
           created_by?: string | null
+          diesel_amount?: number | null
+          diesel_city?: string | null
           document_number?: number
           drive_file_id?: string | null
           drive_file_url?: string | null
@@ -4338,6 +4347,48 @@ export type Database = {
           phone?: string | null
         }
         Relationships: []
+      }
+      samman_vehicle_diesel_settings: {
+        Row: {
+          created_at: string
+          dammam_amount: number | null
+          id: string
+          jubail_amount: number | null
+          organization_id: string
+          other_amount: number | null
+          riyadh_amount: number | null
+          vehicle_name: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          dammam_amount?: number | null
+          id?: string
+          jubail_amount?: number | null
+          organization_id: string
+          other_amount?: number | null
+          riyadh_amount?: number | null
+          vehicle_name: string
+        }
+        Update: {
+          created_at?: string
+          dammam_amount?: number | null
+          id?: string
+          jubail_amount?: number | null
+          organization_id?: string
+          other_amount?: number | null
+          riyadh_amount?: number | null
+          vehicle_name?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "samman_vehicle_diesel_settings_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       site_visits: {
         Row: {

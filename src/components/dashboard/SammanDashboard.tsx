@@ -5,6 +5,7 @@ import {
   ClipboardCheck,
   CheckCircle2,
   Contact,
+  Fuel,
   Truck,
   Users,
   Hash,
@@ -42,6 +43,7 @@ const dataCards = [
   { title: "الشركات", icon: Building2, path: "/samman/data?tab=company" },
   { title: "الموردين", icon: PackageOpen, path: "/samman/data?tab=supplier" },
   { title: "العملاء", icon: Contact, path: "/samman/data?tab=client" },
+  { title: "إعدادات الديزل", icon: Fuel, path: "/samman/diesel-settings" },
 ];
 
 const SammanDashboard = () => {

@@ -1,1 +1,2 @@
 Samman invoices reuse one saved-record document for measured previews and body-level isolated A4 print portals, so registration and register reprints remain identical.
+Vehicle diesel settings are organization-scoped; a shipment trigger derives the destination from the client and snapshots its vehicle amount, refreshing only on vehicle, client or organization changes so later settings edits cannot alter saved invoices.
