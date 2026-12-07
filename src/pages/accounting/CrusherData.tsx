@@ -2,10 +2,10 @@ import AccountingPageHeader from "@/components/accounting/AccountingPageHeader";
 import SammanNavigation from "@/components/samman/SammanNavigation";
 import SammanReturnLink from "@/components/samman/SammanReturnLink";
 import { useCrusherProgram } from "@/lib/crusherProgram";
-import { listSammanLookup, addSammanLookup, deleteSammanLookup } from "@/lib/sammanData";
+import { listSammanLookup, addSammanLookup, deleteSammanLookup, generateSammanSerial } from "@/lib/sammanData";
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { ArrowRight, Building2, Contact, Hash, Plus, Trash2, Truck, Users, FileText, ChevronRight, ChevronLeft, Search, X, Coins } from "lucide-react";
+import { ArrowRight, Building2, Contact, Hash, Plus, Trash2, Truck, Users, FileText, ChevronRight, ChevronLeft, Search, X, Coins, Copy, Sparkles } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -34,6 +34,39 @@ export default function CrusherData({ embeddedClients = false }: { embeddedClien
   const [name, setName] = useState(""); const [extra, setExtra] = useState("");
   const [page, setPage] = useState(0);
   const [search, setSearch] = useState("");
+  const [batch, setBatch] = useState<string[]>([]);
+  const [generating, setGenerating] = useState(false);
+  const copyText = async (text: string, message: string) => {
+    try { await navigator.clipboard.writeText(text); }
+    catch {
+      const area = document.createElement("textarea");
+      area.value = text; area.style.position = "fixed"; area.style.opacity = "0";
+      document.body.appendChild(area); area.select();
+      const ok = document.execCommand("copy"); area.remove();
+      if (!ok) { toast.error("تعذر النسخ"); return; }
+    }
+    toast.success(message);
+  };
+  const generateBatch = async () => {
+    if (!orgId || generating) return;
+    setGenerating(true);
+    try {
+      const codes = new Set<string>();
+      const taken = new Set(rows.map((r) => r.name));
+      for (let i = 0; codes.size < 10 && i < 100; i++) {
+        const code = isSamman ? await generateSammanSerial() : String(10000000 + Math.floor(Math.random() * 90000000));
+        if (!taken.has(code)) codes.add(code);
+      }
+      if (codes.size < 10) throw new Error("تعذر توليد 10 أرقام سريال جديدة");
+      const list = [...codes];
+      const { error } = isSamman
+        ? await (supabase as any).from("samman_serial_numbers").insert(list.map((code) => ({ organization_id: orgId, serial_code: code })))
+        : await (supabase as any).from("crusher_lookups").insert(list.map((code) => ({ organization_id: orgId, program: prog.key, kind: "serial", name: code })));
+      if (error) throw error;
+      setBatch(list); toast.success("تم إنشاء 10 أرقام سريال متاحة"); load();
+    } catch (e: any) { toast.error(e.message); }
+    finally { setGenerating(false); }
+  };
 
   useEffect(() => { (async () => {
     const { data: u } = await supabase.auth.getUser(); if (!u.user) return;
@@ -44,7 +77,7 @@ export default function CrusherData({ embeddedClients = false }: { embeddedClien
     const { data } = await (supabase as any).from("crusher_lookups").select("*").eq("kind", cfg.k).eq("program", prog.key).order("created_at", { ascending: false });
     setRows(data || []);
   };
-  useEffect(() => { load(); setName(""); setExtra(""); setPage(0); setSearch(""); }, [cfg.k, prog.key]);
+  useEffect(() => { load(); setName(""); setExtra(""); setPage(0); setSearch(""); setBatch([]); }, [cfg.k, prog.key]);
 
   const add = async () => {
     const n = name.trim(); if (!n || !orgId) return;
@@ -100,6 +133,12 @@ export default function CrusherData({ embeddedClients = false }: { embeddedClien
             <Input placeholder={cfg.extra} value={extra} onChange={(e) => setExtra(e.target.value)} onKeyDown={(e) => e.key === "Enter" && add()} />
             <Button onClick={add}><Plus className="h-4 w-4 ml-1" />إضافة</Button>
           </div>
+          {cfg.k === "serial" && <Button variant="outline" disabled={generating || !orgId} onClick={generateBatch} className="gap-2"><Sparkles className="h-4 w-4" />{generating ? "جارٍ الإنشاء…" : "إنشاء 10 أرقام سريال دفعة واحدة"}</Button>}
+          {cfg.k === "serial" && batch.length > 0 && <div className="space-y-3 rounded-lg border border-primary/40 bg-secondary/40 p-4" role="group" aria-label="أرقام السريال الجديدة">
+            <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="font-bold">أرقام السريال الجديدة ({batch.length})</h3>
+              <Button size="sm" onClick={() => copyText(batch.join("\n"), `تم نسخ ${batch.length} أرقام سريال`)} className="gap-2"><Copy className="h-4 w-4" />نسخ الكل</Button></div>
+            <div className="grid grid-cols-2 gap-2 font-mono text-base font-bold sm:grid-cols-5" dir="ltr">{batch.map((code) => <span key={code} className="rounded-md border border-border bg-background px-2 py-1.5 text-center">{code}</span>)}</div>
+          </div>}
         </section>
         <div className="relative">
           <Search className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
@@ -119,6 +158,7 @@ export default function CrusherData({ embeddedClients = false }: { embeddedClien
                   <p className="mt-1 break-words text-sm text-muted-foreground">{r.extra || "—"}</p>
                   <div className="samman-record-actions">
                     {cfg.k === "client" && <Button asChild variant="outline" size="sm"><Link to={`/samman/clients/${r.id}`}><FileText className="ml-1 h-4 w-4" />تفاصيل العميل</Link></Button>}
+                    {cfg.k === "serial" && <Button variant="outline" size="sm" title={`نسخ ${r.name}`} aria-label={`نسخ ${r.name}`} onClick={() => copyText(r.name, `تم نسخ السريال ${r.name}`)}><Copy className="ml-1 h-4 w-4" />نسخ</Button>}
                     <Button variant="ghost" size="icon" title={`حذف ${r.name}`} aria-label={`حذف ${r.name}`} onClick={() => del(r.id)}><Trash2 className="h-4 w-4 text-destructive" /></Button>
                   </div>
                 </div>
@@ -141,7 +181,7 @@ export default function CrusherData({ embeddedClients = false }: { embeddedClien
               {filteredRows.length === 0 && <tr><td colSpan={4} className="p-6 text-center text-muted-foreground">{query ? "لا توجد نتائج مطابقة للبحث" : "لا توجد بيانات"}</td></tr>}
               {filteredRows.map((r, i) => (
                 <tr key={r.id} className="border-t"><td className="p-2 text-center">{i + 1}</td><td className="p-2 font-semibold">{isSamman && cfg.k === "client" ? <Link className="text-primary underline underline-offset-4" to={`/samman/clients/${r.id}`}>{r.name}</Link> : r.name}</td><td className="p-2">{r.extra || "-"}</td>
-                  <td className="p-2 text-center"><button aria-label="حذف" onClick={() => del(r.id)}><Trash2 className="h-4 w-4 text-destructive" /></button></td></tr>))}
+                  <td className="p-2 text-center">{cfg.k === "serial" && <button className="ml-2" aria-label={`نسخ ${r.name}`} title="نسخ" onClick={() => copyText(r.name, `تم نسخ السريال ${r.name}`)}><Copy className="h-4 w-4 text-primary" /></button>}<button aria-label="حذف" onClick={() => del(r.id)}><Trash2 className="h-4 w-4 text-destructive" /></button></td></tr>))}
             </tbody>
           </table>
         </div>}
