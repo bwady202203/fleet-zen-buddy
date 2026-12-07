@@ -2,6 +2,9 @@ import AccountingPageHeader from "@/components/accounting/AccountingPageHeader";
 import SammanNavigation from "@/components/samman/SammanNavigation";
 import SammanReturnLink from "@/components/samman/SammanReturnLink";
 import { useCrusherProgram } from "@/lib/crusherProgram";
+import { useAuth } from "@/contexts/AuthContext";
+import { findSammanMaterialPrice } from "@/lib/sammanClientPrices";
+import { calculateSammanInvoice } from "@/lib/sammanPricing";
 import { listSammanLookup, saveSammanShipment, getSammanDriverBySerial } from "@/lib/sammanData";
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
@@ -59,10 +62,16 @@ const Trigger = ({ value, placeholder, onClick }: any) => (
 
 export default function CrusherPro() {
   const prog = useCrusherProgram();
+  const { currentOrganizationId } = useAuth();
   const [orgId, setOrgId] = useState<string | null>(null);
   const [drivers, setDrivers] = useState<string[]>([]);
   const [suppliers, setSuppliers] = useState<string[]>([]);
   const [clients, setClients] = useState<string[]>([]);
+  const [clientIds, setClientIds] = useState<Record<string, string>>({});
+  const [materialIds, setMaterialIds] = useState<Record<string, string>>({});
+  const [price, setPrice] = useState<number | null>(null);
+  const [loadingPrice, setLoadingPrice] = useState(false);
+  const [priceKey, setPriceKey] = useState("");
   const [serials, setSerials] = useState<string[]>([]);
   const [materials, setMaterials] = useState<string[]>(() => JSON.parse(localStorage.getItem(MAT_KEY) || '["بحص","رمل","كسارة"]'));
   const [saving, setSaving] = useState(false);
@@ -78,12 +87,16 @@ export default function CrusherPro() {
     (async () => {
       const { data: u } = await supabase.auth.getUser();
       if (!u.user) return;
-      const { data: org } = await (supabase as any).rpc("get_user_organization", { _user_id: u.user.id });
+      const { data: defaultOrg } = await (supabase as any).rpc("get_user_organization", { _user_id: u.user.id });
+      const org = prog.key === "samman" ? currentOrganizationId : defaultOrg;
+      if (!org) return;
       setOrgId(org);
       if (prog.key === "samman") {
-        const [d, s2, c, sr, m] = await Promise.all(["driver", "supplier", "client", "serial", "material"].map((k) => listSammanLookup(k)));
+        const [d, s2, c, sr, m] = await Promise.all(["driver", "supplier", "client", "serial", "material"].map((k) => listSammanLookup(k, org)));
         const names = (a: any[]) => Array.from(new Set(a.map((x) => x.name).filter(Boolean))) as string[];
         setDrivers(names(d)); setSuppliers(names(s2)); setClients(names(c));
+        setClientIds(Object.fromEntries(c.map((row) => [row.name, row.id])));
+        setMaterialIds(Object.fromEntries(m.map((row) => [row.name, row.id])));
         setSerials(names(sr.filter((x) => x.raw.status === "available"))); if (m.length) setMaterials(names(m));
         return;
       }
@@ -100,7 +113,20 @@ export default function CrusherPro() {
       setClients(uniq([...pick("company"), ...(c.data || []).map((x: any) => x.name)]));
       setSerials(pick("serial"));
     })();
-  }, []);
+  }, [currentOrganizationId, prog.key]);
+
+  const selectedPriceKey = `${orgId}:${f.client}:${f.material}`;
+  useEffect(() => {
+    setPrice(null); setPriceKey("");
+    if (prog.key !== "samman" || !orgId || !clientIds[f.client] || !materialIds[f.material]) { setLoadingPrice(false); return; }
+    let active = true;
+    setLoadingPrice(true);
+    findSammanMaterialPrice(orgId, clientIds[f.client], materialIds[f.material])
+      .then((value) => { if (active) { setPrice(value); setPriceKey(selectedPriceKey); } })
+      .catch((error) => { if (active) toast.error(error.message); })
+      .finally(() => { if (active) setLoadingPrice(false); });
+    return () => { active = false; };
+  }, [orgId, f.client, f.material, clientIds, materialIds, prog.key]);
 
   useEffect(() => {
     if (prog.key !== "samman" || !/^\d{8}$/.test(f.prevSerial.trim())) return;
@@ -114,9 +140,10 @@ export default function CrusherPro() {
   }, [f.prevSerial]);
 
   const net = useMemo(() => num(f.fullW) - num(f.emptyW), [f.fullW, f.emptyW]);
+  const pricedInvoice = price !== null && priceKey === selectedPriceKey ? calculateSammanInvoice(price, num(f.emptyW), num(f.fullW)) : null;
   const serialOk = /^\d{8}$/.test(f.prevSerial.trim());
   const unlocked = serialOk && !!file;
-  const ready = f.invNo.trim() && unlocked;
+  const ready = (prog.key === "samman" ? !!pricedInvoice && !loadingPrice : !!f.invNo.trim()) && unlocked;
 
   const addMaterial = () => {
     const m = prompt("اسم نوع المادة الجديد")?.trim();
@@ -139,14 +166,14 @@ export default function CrusherPro() {
         exit_at: f.exitDate ? new Date(`${f.exitDate}T${f.exitTime || "00:00"}`).toISOString() : null,
         material_type: f.material || null, client_name: f.client || null, kilometers: num(f.km),
         driver_name: f.driver || null, shipment_number: f.shipment || null, supplier_name: f.supplier || null,
-        invoice_number: f.invNo.trim(), invoice_value: num(f.invValue), previous_serial: f.prevSerial.trim(),
+        invoice_number: f.invNo.trim(), invoice_value: prog.key === "samman" ? pricedInvoice?.amount : num(f.invValue), previous_serial: f.prevSerial.trim(),
         invoice_pdf_path: path, empty_weight: num(f.emptyW), full_weight: num(f.fullW),
       };
       let data: any;
       if (prog.key === "samman") { const { data: u } = await supabase.auth.getUser(); data = await saveSammanShipment(orgId, u.user?.id ?? null, payload); }
       else { const r = await (supabase as any).from("crusher_shipments").insert(payload).select("serial_number").single(); if (r.error) throw r.error; data = r.data; }
       toast.success(`تم حفظ الشحنة — السريال الجديد: ${data.serial_number}`);
-      setSavedSerial({ serial: data.serial_number, prev: f.prevSerial.trim(), inv: f.invNo.trim() });
+      setSavedSerial({ serial: data.serial_number, prev: f.prevSerial.trim(), inv: data.invoice_number || f.invNo.trim() });
       setF({ ...empty, entryDate: today(), entryTime: nowTime(), prevSerial: "" }); setFile(null); setRefresh((x) => x + 1);
     } catch (e: any) { toast.error(e.message || "تعذر الحفظ"); }
     setSaving(false);
@@ -249,16 +276,20 @@ export default function CrusherPro() {
           subtitle="بدونها لا يمكن حفظ الشحنة أو توليد السريال"
           icon={FileText}
           tone="amber"
-          note="يجب إدخال رقم الفاتورة ورقم سريال صادر من فاتورة سابقة ورفع ملف PDF. سيتم توليد سريال جديد تلقائيًا للفاتورة الحالية."
+          note={prog.key === "samman" ? "" : "يجب إدخال رقم الفاتورة ورقم سريال صادر من فاتورة سابقة ورفع ملف PDF. سيتم توليد سريال جديد تلقائيًا للفاتورة الحالية."}
         >
           <div className="grid md:grid-cols-2 gap-4">
             <F label="رقم الفاتورة" required>
-              <Input className={inp} value={f.invNo} onChange={set("invNo")} placeholder="رقم الفاتورة" />
-              <span className={`shipment-pill ${f.invNo.trim() ? "shipment-pill-ok" : ""}`}><Hash className="h-3.5 w-3.5" /> {f.invNo.trim() ? "مكتمل" : "مطلوب"}</span>
+              <Input aria-label="رقم الفاتورة" className={inp} readOnly={prog.key === "samman"} value={prog.key === "samman" ? "تلقائي عند الحفظ" : f.invNo} onChange={set("invNo")} placeholder="رقم الفاتورة" />
+              {prog.key !== "samman" && <span className={`shipment-pill ${f.invNo.trim() ? "shipment-pill-ok" : ""}`}><Hash className="h-3.5 w-3.5" /> {f.invNo.trim() ? "مكتمل" : "مطلوب"}</span>}
             </F>
             <F label="قيمة الفاتورة (ر.س)">
-              <Input inputMode="decimal" className={inp} value={f.invValue} onChange={set("invValue")} placeholder="0.00" />
-              <span className="shipment-subtitle">القيمة الإجمالية للفاتورة</span>
+              <Input aria-label="قيمة الفاتورة (ر.س)" inputMode="decimal" className={inp} readOnly={prog.key === "samman"} value={prog.key === "samman" ? pricedInvoice?.amount.toFixed(2) ?? "" : f.invValue} onChange={set("invValue")} placeholder="0.00" />
+              {prog.key === "samman" ? <div className="space-y-1 text-sm">
+                <p>كمية الأطنان: {net >= 0 ? (net / 1000).toLocaleString("ar-SA", { maximumFractionDigits: 6 }) : "—"}</p>
+                <p>سعر الطن: {loadingPrice ? "جارٍ جلب السعر…" : price !== null && priceKey === selectedPriceKey ? `${price.toLocaleString("ar-SA")} ر.س` : "غير مسجل للعميل والمادة"}</p>
+                {clientIds[f.client] && <Link className="text-primary underline" to={`/samman/clients/${clientIds[f.client]}`}>أسعار مواد العميل</Link>}
+              </div> : <span className="shipment-subtitle">القيمة الإجمالية للفاتورة</span>}
             </F>
           </div>
         </Section>
@@ -284,7 +315,7 @@ export default function CrusherPro() {
           <div className="flex items-center justify-between gap-3 flex-wrap">
             <div className="flex items-center gap-2 text-sm font-semibold text-foreground/75">
               <Truck className="h-4 w-4" />
-              {ready ? "جميع البيانات الإجبارية مكتملة — يمكنك الحفظ" : "أكمل رقم الفاتورة + سريال سابق (8 أرقام) + رفع PDF"}
+              {ready ? "جميع البيانات الإجبارية مكتملة — يمكنك الحفظ" : prog.key === "samman" ? "اختر العميل والمادة بسعر مسجل وأكمل السريال وملف PDF" : "أكمل رقم الفاتورة + سريال سابق (8 أرقام) + رفع PDF"}
             </div>
             <Button className="h-11 min-w-56 px-6 text-base" disabled={!ready || saving} onClick={save}>
               {saving ? "جارٍ الحفظ..." : ready ? "حفظ الشحنة" : "أكمل البيانات الإجبارية"}
@@ -321,6 +352,7 @@ export default function CrusherPro() {
           <DialogHeader><DialogTitle className="text-center">تم حفظ الفاتورة — السريال الجديد</DialogTitle></DialogHeader>
           {savedSerial && (<div className="flex flex-col items-center gap-3">
             <div className="text-4xl font-bold tracking-widest text-foreground">{savedSerial.serial}</div>
+            {prog.key === "samman" && <p className="font-bold">رقم الفاتورة: {savedSerial.inv}</p>}
             <div className="rounded-lg bg-card p-3 border"><QRCodeSVG value={`INV:${savedSerial.inv}|SN:${savedSerial.serial}|PREV:${savedSerial.prev}`} size={150} /></div>
             <p className="text-sm text-muted-foreground">أدخل هذا الرقم في حقل السريال عند إنشاء الفاتورة التالية (تمت تعبئته تلقائيًا).</p>
             <Button onClick={() => setSavedSerial(null)} className="w-full">متابعة</Button>

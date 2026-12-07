@@ -1,0 +1,87 @@
+import { useEffect, useState } from "react";
+import { Link, useParams } from "react-router-dom";
+import { ArrowRight, Contact, Save, Package } from "lucide-react";
+import { useAuth } from "@/contexts/AuthContext";
+import { supabase } from "@/integrations/supabase/client";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import SammanNavigation from "@/components/samman/SammanNavigation";
+import SammanReturnLink from "@/components/samman/SammanReturnLink";
+import { clientMaterialPriceSchema, readAllSammanRows } from "@/lib/sammanClientPrices";
+import { toast } from "sonner";
+
+export default function SammanClient() {
+  const { clientId } = useParams();
+  const { currentOrganizationId } = useAuth();
+  const [client, setClient] = useState<any>(null);
+  const [materials, setMaterials] = useState<any[]>([]);
+  const [prices, setPrices] = useState<Record<string, string>>({});
+  const [savedPrices, setSavedPrices] = useState<Record<string, string>>({});
+  const [saving, setSaving] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [name, setName] = useState(""); const [phone, setPhone] = useState(""); const [address, setAddress] = useState("");
+  useEffect(() => {
+    setClient(null); setPrices({}); setSavedPrices({}); setLoading(true);
+    if (!clientId || !currentOrganizationId) return;
+    let active = true;
+    Promise.all([
+      (supabase as any).from("samman_clients").select("*").eq("id", clientId).eq("organization_id", currentOrganizationId).maybeSingle(),
+      readAllSammanRows("samman_material_types", currentOrganizationId, "id,name"),
+      readAllSammanRows("samman_client_material_prices", currentOrganizationId, "material_type_id,unit_price,id", { key: "client_id", value: clientId }),
+    ]).then(([result, materialRows, priceRows]) => {
+      if (!active) return;
+      if (result.error) throw result.error;
+      setClient(result.data); setMaterials(materialRows);
+      setName(result.data?.name || ""); setPhone(result.data?.phone || ""); setAddress(result.data?.address || "");
+      const next = Object.fromEntries(priceRows.map((r: any) => [r.material_type_id, String(r.unit_price)]));
+      setPrices(next); setSavedPrices(next);
+    }).catch((error) => { if (active) toast.error(error.message); }).finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, [clientId, currentOrganizationId]);
+
+  const savePrice = async (materialId: string) => {
+    if (!clientId || !currentOrganizationId || client?.organization_id !== currentOrganizationId) return;
+    const parsed = clientMaterialPriceSchema.safeParse(prices[materialId] || "");
+    if (!parsed.success) { toast.error(parsed.error.issues[0]?.message || "راجع السعر"); return; }
+    setSaving(materialId);
+    const { error } = await (supabase as any).from("samman_client_material_prices").upsert({
+      organization_id: currentOrganizationId, client_id: clientId, material_type_id: materialId, unit_price: parsed.data,
+    }, { onConflict: "client_id,material_type_id" });
+    if (error) toast.error(error.message);
+    else { setSavedPrices((p) => ({ ...p, [materialId]: String(parsed.data) })); toast.success("تم حفظ سعر المادة للعميل"); }
+    setSaving(null);
+  };
+  const saveClient = async () => {
+    if (!clientId || !currentOrganizationId || !name.trim()) return;
+    setSaving("client");
+    const { data, error } = await (supabase as any).from("samman_clients").update({ name: name.trim(), phone: phone.trim() || null, address: address.trim() || null })
+      .eq("id", clientId).eq("organization_id", currentOrganizationId).select("*").single();
+    if (error) toast.error(error.message); else { setClient(data); toast.success("تم حفظ بيانات العميل"); }
+    setSaving(null);
+  };
+  return <div className="min-h-screen bg-background" dir="rtl"><SammanNavigation />
+    <header className="border-b bg-card"><div className="container mx-auto flex items-center gap-3 px-4 py-3"><SammanReturnLink />
+      <Contact className="h-6 w-6 text-primary" /><h1 className="text-lg font-bold">{client?.name || "بيانات العميل"}</h1></div></header>
+    <main className="container mx-auto max-w-4xl space-y-5 px-4 py-6">
+      <Button asChild variant="outline"><Link to="/samman/data?tab=client"><ArrowRight className="ml-2 h-4 w-4" />العملاء</Link></Button>
+      {loading ? <p role="status">جارٍ تحميل العميل…</p> : !client ? <p role="status">العميل غير موجود أو غير متاح</p> :
+        <Tabs defaultValue="materials" dir="rtl"><TabsList className="mb-5"><TabsTrigger value="details"><Contact className="ml-2 h-4 w-4" />بيانات العميل</TabsTrigger>
+          <TabsTrigger value="materials"><Package className="ml-2 h-4 w-4" />المواد</TabsTrigger></TabsList>
+          <TabsContent value="details" className="space-y-4">
+            {[{ label: "اسم العميل", value: name, set: setName }, { label: "الهاتف", value: phone, set: setPhone }, { label: "العنوان", value: address, set: setAddress }].map((f) =>
+              <div className="space-y-2" key={f.label}><Label>{f.label}</Label><Input aria-label={f.label} value={f.value} onChange={(e) => f.set(e.target.value)} /></div>)}
+            <Button disabled={!!saving} onClick={saveClient}><Save className="ml-2 h-4 w-4" />حفظ بيانات العميل</Button>
+          </TabsContent>
+          <TabsContent value="materials" className="space-y-3"><h2 className="font-bold">أسعار المواد — {client.name}</h2>
+            {!materials.length && <p className="py-6 text-muted-foreground">لا توجد مواد مسجلة</p>}
+            {materials.map((material) => <div key={material.id} className="grid grid-cols-1 items-center gap-3 border-b py-3 sm:grid-cols-[1fr_180px_auto]">
+              <div><h3 className="font-semibold">{material.name}</h3><span className="text-xs text-muted-foreground">{savedPrices[material.id] === undefined ? "غير مسعّرة" : `السعر المحفوظ: ${savedPrices[material.id]} ر.س / طن`}</span></div>
+              <Input aria-label={`سعر ${material.name}`} inputMode="decimal" value={prices[material.id] ?? ""} placeholder="سعر الطن (ر.س)" onChange={(e) => setPrices((p) => ({ ...p, [material.id]: e.target.value }))} />
+              <Button aria-label={`حفظ سعر ${material.name}`} disabled={!!saving} onClick={() => savePrice(material.id)} className="gap-2"><Save className="h-4 w-4" />{saving === material.id ? "جارٍ الحفظ…" : "حفظ السعر"}</Button>
+            </div>)}
+          </TabsContent>
+        </Tabs>}
+    </main></div>;
+}

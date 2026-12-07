@@ -11,6 +11,8 @@ import SammanReturnLink from "@/components/samman/SammanReturnLink";
 import { approveSammanShipment, findSammanInvoices } from "@/lib/sammanApprovals";
 import { sammanApprovalSchema } from "@/lib/sammanApprovalValidation";
 import { SAMMAN_KINDS } from "@/lib/sammanData";
+import { findSammanMaterialPrice } from "@/lib/sammanClientPrices";
+import { calculateSammanInvoice } from "@/lib/sammanPricing";
 import { toast } from "sonner";
 
 const relations = [
@@ -43,6 +45,23 @@ export default function SammanApproval() {
   const [options, setOptions] = useState<Record<string, any[]>>({});
   const [busy, setBusy] = useState(false);
   const [searched, setSearched] = useState(false);
+  const [price, setPrice] = useState<number | null>(null);
+  const [priceBusy, setPriceBusy] = useState(false);
+
+  useEffect(() => {
+    setPrice(null);
+    if (!selected?.auto_invoice_number || !currentOrganizationId) return;
+    if (draft.client_id === selected.client_id && draft.material_type_id === selected.material_type_id && selected.price_per_ton !== null) {
+      setPrice(Number(selected.price_per_ton)); setPriceBusy(false); return;
+    }
+    if (!draft.client_id || !draft.material_type_id) { setPriceBusy(false); return; }
+    let active = true; setPriceBusy(true);
+    findSammanMaterialPrice(currentOrganizationId, draft.client_id, draft.material_type_id)
+      .then((p) => { if (active) setPrice(p); }).catch((e) => { if (active) toast.error(e.message); })
+      .finally(() => { if (active) setPriceBusy(false); });
+    return () => { active = false; };
+  }, [selected, currentOrganizationId, draft.client_id, draft.material_type_id]);
+  const pricing = price !== null ? calculateSammanInvoice(price, Number((draft.empty_weight || "0").replace(",", ".")), Number((draft.full_weight || "0").replace(",", "."))) : null;
 
   useEffect(() => {
     setSelected(null); setMatches([]); setSearched(false);
@@ -82,7 +101,8 @@ export default function SammanApproval() {
   };
   const approve = async () => {
     if (!selected || !currentOrganizationId || selected.organization_id !== currentOrganizationId) return;
-    const parsed = sammanApprovalSchema.safeParse(draft);
+    if (selected.auto_invoice_number && (!pricing || priceBusy)) { toast.error("سجّل سعر المادة للعميل وراجع الأوزان"); return; }
+    const parsed = sammanApprovalSchema.safeParse(selected.auto_invoice_number ? { ...draft, invoice_value: String(pricing?.amount) } : draft);
     if (!parsed.success) { toast.error(parsed.error.issues[0]?.message || "راجع بيانات الشحنة"); return; }
     setBusy(true);
     try {
@@ -128,10 +148,11 @@ export default function SammanApproval() {
               <option value="">—</option>{(options[r.key] || []).map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
             </select></div>)}
           {fields.map((f) => <div className="space-y-2" key={f.key}><Label htmlFor={f.key}>{f.label}</Label>
-            <Input id={f.key} type={f.type || "text"} inputMode={f.numeric ? "decimal" : undefined} value={draft[f.key] || ""} onChange={(e) => setDraft((d) => ({ ...d, [f.key]: e.target.value }))} /></div>)}
+            <Input id={f.key} type={f.type || "text"} inputMode={f.numeric ? "decimal" : undefined} readOnly={selected.auto_invoice_number && ["invoice_number", "invoice_value"].includes(f.key)} value={f.key === "invoice_value" && selected.auto_invoice_number ? pricing?.amount.toFixed(2) ?? "" : draft[f.key] || ""} onChange={(e) => setDraft((d) => ({ ...d, [f.key]: e.target.value }))} /></div>)}
         </fieldset>
         <div className="flex flex-wrap items-center justify-between gap-3 border-y py-4"><span className="font-bold">الوزن الصافي: {(Number((draft.full_weight || "0").replace(",", ".")) - Number((draft.empty_weight || "0").replace(",", "."))).toLocaleString("ar-SA")} كجم</span>
           <span className="text-sm text-muted-foreground">السريال: {selected.serial_number || "—"}</span></div>
+        {selected.auto_invoice_number && <p className="font-semibold">سعر الطن: {priceBusy ? "جارٍ التحميل…" : price ?? "غير مسجل"} ر.س — كمية الأطنان: {pricing?.tons.toLocaleString("ar-SA") ?? "—"}</p>}
         {approved ? <div className="flex flex-wrap items-center gap-4"><p role="status" className="font-semibold">تم اعتماد الشحنة — {new Date(selected.approved_at).toLocaleString("ar-SA")}</p>
           <Button asChild variant="outline"><Link to={`/samman/approved-shipments?invoice=${encodeURIComponent(selected.invoice_number)}`}>عرض في تقرير الشحنات المعتمدة</Link></Button></div>
           : <Button onClick={approve} disabled={busy} className="gap-2"><Save className="h-4 w-4" />{busy ? "جارٍ الاعتماد…" : "حفظ التعديلات واعتماد الشحنة"}</Button>}

@@ -51,9 +51,13 @@ export const SAMMAN_KINDS: Record<string, { table: string; name: string; extra: 
 };
 const STATUS: Record<string, string> = { available: "متاح", used: "مستخدم", cancelled: "ملغي" };
 
-export async function listSammanLookup(kind: string) {
+export async function listSammanLookup(kind: string, orgId?: string) {
   const k = SAMMAN_KINDS[kind];
-  const rows = await fetchAll((a, b) => db.from(k.table).select("*").order("created_at", { ascending: false }).range(a, b));
+  const rows = await fetchAll((a, b) => {
+    let query = db.from(k.table).select("*");
+    if (orgId) query = query.eq("organization_id", orgId);
+    return query.order("created_at", { ascending: false }).order("id").range(a, b);
+  });
   return rows.map((r) => ({ id: r.id, name: r[k.name], extra: k.extra ? (kind === "serial" ? STATUS[r.status] || r.status : r[k.extra]) : null, raw: r }));
 }
 
@@ -69,7 +73,7 @@ export const deleteSammanLookup = (kind: string, id: string) => db.from(SAMMAN_K
 async function findOrCreate(kind: string, orgId: string, name: string | null) {
   if (!name) return null;
   const k = SAMMAN_KINDS[kind];
-  const { data } = await db.from(k.table).select("id").eq(k.name, name).limit(1);
+  const { data } = await db.from(k.table).select("id").eq("organization_id", orgId).eq(k.name, name).limit(1);
   if (data?.[0]) return data[0].id;
   const { data: ins, error } = await db.from(k.table).insert({ organization_id: orgId, [k.name]: name }).select("id").single();
   if (error) throw error;
@@ -89,13 +93,13 @@ export async function saveSammanShipment(orgId: string, userId: string | null, v
   const { data, error } = await db.from("samman_shipments").insert({
     organization_id: orgId, company_id, client_id, supplier_id, material_type_id, driver_id, previous_serial_id, serial_id,
     entry_date: v.entry_at, exit_date: v.exit_at, shipment_number: v.shipment_number, kilometers: v.kilometers,
-    invoice_number: v.invoice_number, invoice_value: v.invoice_value, invoice_pdf_path: v.invoice_pdf_path,
+    invoice_value: v.invoice_value, invoice_pdf_path: v.invoice_pdf_path,
     empty_weight: v.empty_weight, full_weight: v.full_weight, client_name: v.client_name, driver_name: v.driver_name,
     supplier_name: v.supplier_name, company_name: v.establishment, serial_code: next, previous_serial_code: prev, created_by: userId,
-  }).select("id").single();
+  }).select("id,invoice_number").single();
   if (error) throw error;
   await db.from("samman_serial_numbers").update({ status: "used", used_at: new Date().toISOString(), used_by_shipment_id: data.id }).eq("id", serial_id);
-  return { serial_number: next };
+  return { serial_number: next, invoice_number: data.invoice_number };
 }
 
 /** Random unique 8-digit serial not present in shipments or the serial pool. */

@@ -4,7 +4,7 @@ import SammanReturnLink from "@/components/samman/SammanReturnLink";
 import { useCrusherProgram } from "@/lib/crusherProgram";
 import { listSammanLookup, addSammanLookup, deleteSammanLookup } from "@/lib/sammanData";
 import { useEffect, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { ArrowRight, Building2, Contact, Hash, Plus, Trash2, Truck, Users } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -87,7 +87,7 @@ export default function CrusherData({ embeddedClients = false }: { embeddedClien
             <tbody>
               {rows.length === 0 && <tr><td colSpan={4} className="p-6 text-center text-muted-foreground">لا توجد بيانات</td></tr>}
               {rows.map((r, i) => (
-                <tr key={r.id} className="border-t"><td className="p-2 text-center">{i + 1}</td><td className="p-2 font-semibold">{r.name}</td><td className="p-2">{r.extra || "-"}</td>
+                <tr key={r.id} className="border-t"><td className="p-2 text-center">{i + 1}</td><td className="p-2 font-semibold">{isSamman && cfg.k === "client" ? <Link className="text-primary underline underline-offset-4" to={`/samman/clients/${r.id}`}>{r.name}</Link> : r.name}</td><td className="p-2">{r.extra || "-"}</td>
                   <td className="p-2 text-center"><button aria-label="حذف" onClick={() => del(r.id)}><Trash2 className="h-4 w-4 text-destructive" /></button></td></tr>))}
             </tbody>
           </table>

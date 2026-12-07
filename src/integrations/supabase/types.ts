@@ -3818,6 +3818,59 @@ export type Database = {
         }
         Relationships: []
       }
+      samman_client_material_prices: {
+        Row: {
+          client_id: string
+          created_at: string
+          id: string
+          material_type_id: string
+          organization_id: string
+          unit_price: number
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          client_id: string
+          created_at?: string
+          id?: string
+          material_type_id: string
+          organization_id: string
+          unit_price: number
+          updated_at?: string
+        }
+        Update: {
+          client_id?: string
+          created_at?: string
+          id?: string
+          material_type_id?: string
+          organization_id?: string
+          unit_price?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "samman_client_material_prices_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "samman_clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "samman_client_material_prices_material_type_id_fkey"
+            columns: ["material_type_id"]
+            isOneToOne: false
+            referencedRelation: "samman_material_types"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "samman_client_material_prices_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       samman_clients: {
         Row: {
           address: string | null
@@ -4068,6 +4121,7 @@ export type Database = {
           approval_status: string
           approved_at: string | null
           approved_by: string | null
+          auto_invoice_number: boolean
           client_id: string | null
           client_name: string | null
           company_id: string | null
@@ -4099,6 +4153,7 @@ export type Database = {
           pdf_path: string | null
           previous_serial_code: string | null
           previous_serial_id: string | null
+          price_per_ton: number | null
           print_number: number
           receiver_signature: string | null
           serial_code: string | null
@@ -4113,6 +4168,7 @@ export type Database = {
           approval_status?: string
           approved_at?: string | null
           approved_by?: string | null
+          auto_invoice_number?: boolean
           client_id?: string | null
           client_name?: string | null
           company_id?: string | null
@@ -4144,6 +4200,7 @@ export type Database = {
           pdf_path?: string | null
           previous_serial_code?: string | null
           previous_serial_id?: string | null
+          price_per_ton?: number | null
           print_number?: number
           receiver_signature?: string | null
           serial_code?: string | null
@@ -4157,6 +4214,7 @@ export type Database = {
           approval_status?: string
           approved_at?: string | null
           approved_by?: string | null
+          auto_invoice_number?: boolean
           client_id?: string | null
           client_name?: string | null
           company_id?: string | null
@@ -4188,6 +4246,7 @@ export type Database = {
           pdf_path?: string | null
           previous_serial_code?: string | null
           previous_serial_id?: string | null
+          price_per_ton?: number | null
           print_number?: number
           receiver_signature?: string | null
           serial_code?: string | null
