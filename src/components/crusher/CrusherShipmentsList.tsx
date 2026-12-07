@@ -1,3 +1,5 @@
+import SammanInvoicePreview, { SammanInvoicePrint } from "@/components/samman/SammanInvoice";
+import { isDeletionConfirmationCodeValid, CONFIRMATION_CODE_HINT } from "@/lib/confirmationCodes";
 import { useCrusherProgram } from "@/lib/crusherProgram";
 import { listSammanShipments, deleteSammanShipment } from "@/lib/sammanData";
 import { useEffect, useMemo, useState } from "react";
@@ -122,7 +124,7 @@ export default function CrusherShipmentsList({ refreshKey }: { refreshKey: numbe
     i.click();
   };
   const del = async (r: Row) => {
-    if (prompt("أدخل رمز الأمان للحذف") !== "141414") { toast.error("رمز غير صحيح"); return; }
+    if (!isDeletionConfirmationCodeValid(prompt(`أدخل رمز الأمان للحذف — التلميح: ${CONFIRMATION_CODE_HINT}`) || "")) { toast.error("رمز غير صحيح"); return; }
     const { error } = prog.key === "samman" ? await deleteSammanShipment(r.id) : await (supabase as any).from("crusher_shipments").delete().eq("id", r.id);
     if (error) toast.error(error.message); else { toast.success("تم الحذف"); load(); }
   };
@@ -185,7 +187,8 @@ export default function CrusherShipmentsList({ refreshKey }: { refreshKey: numbe
         </table>
       </div>
 
-      {preview && (
+      {preview && prog.key === "samman" && <SammanInvoicePreview row={preview} onClose={() => setPreview(null)} />}
+      {preview && prog.key !== "samman" && (
         <div className="fixed inset-0 z-50 bg-foreground/60 overflow-auto p-4 print:hidden" onClick={() => setPreview(null)}>
           <div className="mx-auto w-fit" onClick={(e) => e.stopPropagation()}>
             <div className="flex gap-2 justify-end mb-2">
@@ -196,7 +199,8 @@ export default function CrusherShipmentsList({ refreshKey }: { refreshKey: numbe
           </div>
         </div>)}
 
-      {printing && createPortal(
+      {printing && prog.key === "samman" && <SammanInvoicePrint row={printing} />}
+      {printing && prog.key !== "samman" && createPortal(
         <div id="shipment-print-root"><style>{`@page shipment{size:A4;margin:0}
 @media screen{#shipment-print-root{display:none}}
 @media print{body>*:not(#shipment-print-root){display:none !important}#shipment-print-root{page:shipment}#shipment-print-root *{-webkit-print-color-adjust:exact;print-color-adjust:exact}}`}</style><ShipmentDocument r={printing} /></div>, document.body)}

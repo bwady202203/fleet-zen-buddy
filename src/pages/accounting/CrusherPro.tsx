@@ -5,7 +5,8 @@ import { useCrusherProgram } from "@/lib/crusherProgram";
 import { useAuth } from "@/contexts/AuthContext";
 import { findSammanMaterialPrice } from "@/lib/sammanClientPrices";
 import { calculateSammanInvoice } from "@/lib/sammanPricing";
-import { canSaveSammanShipment } from "@/lib/sammanRegistration";
+import SammanInvoicePreview from "@/components/samman/SammanInvoice";
+import { canSaveSammanShipment, isSammanSerialAvailable } from "@/lib/sammanRegistration";
 import { listSammanLookup, saveSammanShipment, getSammanDriverBySerial } from "@/lib/sammanData";
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
@@ -79,6 +80,8 @@ export default function CrusherPro() {
   const [refresh, setRefresh] = useState(0);
   const [file, setFile] = useState<File | null>(null);
   const [savedSerial, setSavedSerial] = useState<null | { serial: string; prev: string; inv: string }>(null);
+  const [invoicePreview, setInvoicePreview] = useState<any>(null);
+  const [savedInvoice, setSavedInvoice] = useState<any>(null);
   const [picker, setPicker] = useState<null | "material" | "client">(null);
   const empty = { establishment: ESTABLISHMENTS[0], entryDate: today(), entryTime: nowTime(), exitDate: "", exitTime: "", material: "", client: "", km: "0", driver: "", shipment: "", supplier: "", invNo: "", invValue: "", prevSerial: "", emptyW: "", fullW: "" };
   const [f, setF] = useState(empty);
@@ -114,7 +117,7 @@ export default function CrusherPro() {
       setClients(uniq([...pick("company"), ...(c.data || []).map((x: any) => x.name)]));
       setSerials(pick("serial"));
     })();
-  }, [currentOrganizationId, prog.key]);
+  }, [currentOrganizationId, prog.key, refresh]);
 
   const selectedPriceKey = `${orgId}:${f.client}:${f.material}`;
   useEffect(() => {
@@ -143,9 +146,10 @@ export default function CrusherPro() {
   const net = useMemo(() => num(f.fullW) - num(f.emptyW), [f.fullW, f.emptyW]);
   const pricedInvoice = price !== null && priceKey === selectedPriceKey ? calculateSammanInvoice(price, num(f.emptyW), num(f.fullW)) : null;
   const serialOk = /^\d{8}$/.test(f.prevSerial.trim());
-  const unlocked = prog.key === "samman" || (serialOk && !!file);
+  const serialAvailable = isSammanSerialAvailable(f.prevSerial, serials);
+  const unlocked = prog.key === "samman" ? serialAvailable : serialOk && !!file;
   const ready = prog.key === "samman"
-    ? canSaveSammanShipment({ organizationId: orgId, clientId: clientIds[f.client], materialId: materialIds[f.material], invoice: pricedInvoice, loadingPrice: loadingPrice })
+    ? canSaveSammanShipment({ organizationId: orgId, clientId: clientIds[f.client], materialId: materialIds[f.material], invoice: pricedInvoice, loadingPrice: loadingPrice, serialAvailable })
     : !!f.invNo.trim() && unlocked;
 
   const addMaterial = () => {
@@ -179,6 +183,7 @@ export default function CrusherPro() {
       if (prog.key === "samman") { const { data: u } = await supabase.auth.getUser(); data = await saveSammanShipment(orgId, u.user?.id ?? null, payload); }
       else { const r = await (supabase as any).from("crusher_shipments").insert(payload).select("serial_number").single(); if (r.error) throw r.error; data = r.data; }
       toast.success(`تم حفظ الشحنة — السريال الجديد: ${data.serial_number}`);
+      if (prog.key === "samman") { setSavedInvoice(data); setSerials(list => [...list.filter(code => code !== f.prevSerial.trim()), data.serial_number]); }
       setSavedSerial({ serial: data.serial_number, prev: f.prevSerial.trim(), inv: data.invoice_number || f.invNo.trim() });
       setF({ ...empty, entryDate: today(), entryTime: nowTime(), prevSerial: "" }); setFile(null); setRefresh((x) => x + 1);
     } catch (e: any) { toast.error(e.message || "تعذر الحفظ"); }
@@ -213,6 +218,11 @@ export default function CrusherPro() {
           </F>
         </Section>
 
+        {prog.key === "samman" && <Section title="رقم السريال" icon={Hash} tone="blue">
+          <F label="رقم السريال المتاح" required><Input aria-label="رقم السريال المتاح" inputMode="numeric" maxLength={8} className={inp} value={f.prevSerial} onChange={set("prevSerial")} placeholder="8 أرقام" list="samman-available-serials" />
+          <datalist id="samman-available-serials">{serials.map(code => <option key={code} value={code} />)}</datalist></F>
+          <p className={serialAvailable ? "text-primary font-bold" : "text-muted-foreground"}>{serialAvailable ? "السريال متاح — تم فتح بيانات الفاتورة" : f.prevSerial ? "السريال غير متاح أو غير صحيح" : "أدخل سريالًا متاحًا"}</p>
+        </Section>}
         {prog.key !== "samman" && <Section title="سريال الفاتورة وملف PDF (إجباري)" subtitle="أدخلهما أولًا لتفعيل باقي الحقول" icon={FileText} tone="amber">
           <div className="grid md:grid-cols-2 gap-4">
             <F label="رقم سريال الفاتورة السابقة" required>
@@ -359,6 +369,7 @@ export default function CrusherPro() {
         emptyHint="لا يوجد عميل بهذا الاسم"
         onSelect={(v) => { setF((p) => ({ ...p, client: v })); setPicker(null); }}
       />
+      {invoicePreview && <SammanInvoicePreview row={invoicePreview} onClose={() => setInvoicePreview(null)} />}
       <Dialog open={!!savedSerial} onOpenChange={(o) => !o && setSavedSerial(null)}>
         <DialogContent dir="rtl" className="max-w-sm text-center">
           <DialogHeader><DialogTitle className="text-center">تم حفظ الفاتورة — السريال الجديد</DialogTitle></DialogHeader>
@@ -367,6 +378,7 @@ export default function CrusherPro() {
             {prog.key === "samman" && <p className="font-bold">رقم الفاتورة: {savedSerial.inv}</p>}
             <div className="rounded-lg bg-card p-3 border"><QRCodeSVG value={`INV:${savedSerial.inv}|SN:${savedSerial.serial}|PREV:${savedSerial.prev}`} size={150} /></div>
             {prog.key !== "samman" && <p className="text-sm text-muted-foreground">أدخل هذا الرقم في حقل السريال عند إنشاء الفاتورة التالية (تمت تعبئته تلقائيًا).</p>}
+            {prog.key === "samman" && savedInvoice && <Button className="w-full" onClick={() => { setInvoicePreview(savedInvoice); setSavedSerial(null); }}>معاينة وطباعة الفاتورة</Button>}
             <Button onClick={() => setSavedSerial(null)} className="w-full">متابعة</Button>
             {prog.key === "samman" && <Button asChild variant="outline" className="w-full">
               <Link to={`/samman/approval?invoice=${encodeURIComponent(savedSerial.inv)}`}>اعتماد هذه الشحنة</Link>

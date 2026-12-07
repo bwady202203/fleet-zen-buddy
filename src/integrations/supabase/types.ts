@@ -4157,6 +4157,7 @@ export type Database = {
           print_number: number
           receiver_signature: string | null
           serial_code: string | null
+          serial_enforced: boolean
           serial_id: string | null
           shipment_number: string | null
           supplier_id: string | null
@@ -4204,6 +4205,7 @@ export type Database = {
           print_number?: number
           receiver_signature?: string | null
           serial_code?: string | null
+          serial_enforced?: boolean
           serial_id?: string | null
           shipment_number?: string | null
           supplier_id?: string | null
@@ -4250,6 +4252,7 @@ export type Database = {
           print_number?: number
           receiver_signature?: string | null
           serial_code?: string | null
+          serial_enforced?: boolean
           serial_id?: string | null
           shipment_number?: string | null
           supplier_id?: string | null

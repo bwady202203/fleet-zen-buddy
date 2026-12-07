@@ -50,14 +50,13 @@ export const SAMMAN_KINDS: Record<string, { table: string; name: string; extra: 
   client: { table: "samman_clients", name: "name", extra: "phone" },
   material: { table: "samman_material_types", name: "name", extra: null },
 };
-const STATUS: Record<string, string> = { available: "متاح", used: "مستخدم", cancelled: "ملغي" };
+const STATUS: Record<string, string> = { available: "متاح", used: "غير متاح — مستخدم", cancelled: "غير متاح — ملغي" };
 
 export async function listSammanLookup(kind: string, orgId?: string) {
   const k = SAMMAN_KINDS[kind];
   const rows = await fetchAll((a, b) => {
     let query = db.from(k.table).select("*");
     if (orgId) query = query.eq("organization_id", orgId);
-    if (kind === "serial") query = query.eq("status", "available");
     return query.order("created_at", { ascending: false }).order("id").range(a, b);
   });
   return rows.map((r) => ({ id: r.id, name: r[k.name], extra: k.extra ? (kind === "serial" ? STATUS[r.status] || r.status : r[k.extra]) : null, raw: r }));
@@ -84,27 +83,21 @@ async function findOrCreate(kind: string, orgId: string, name: string | null) {
 
 export async function saveSammanShipment(orgId: string, userId: string | null, v: any) {
   const prev = normalizeSammanPreviousSerial(v.previous_serial);
-  if (prev) {
-    const { data: dup, error } = await db.from("samman_shipments").select("id").eq("organization_id", orgId).eq("previous_serial_code", prev).limit(1);
-    if (error) throw error;
-    if (dup?.length) throw new Error(`السريال ${prev} مُدخل سابقًا في فاتورة أخرى — أدخل سريالًا لم يُستخدم من قبل`);
-  }
-  const next = await generateSammanSerial();
-  const [company_id, client_id, supplier_id, material_type_id, driver_id, previous_serial_id, serial_id] = await Promise.all([
+  if (!prev) throw new Error("أدخل رقم سريال متاح");
+  const [company_id, client_id, supplier_id, material_type_id, driver_id] = await Promise.all([
     findOrCreate("company", orgId, v.establishment), findOrCreate("client", orgId, v.client_name),
     findOrCreate("supplier", orgId, v.supplier_name), findOrCreate("material", orgId, v.material_type),
-    findOrCreate("driver", orgId, v.driver_name), findOrCreate("serial", orgId, prev), findOrCreate("serial", orgId, next),
+    findOrCreate("driver", orgId, v.driver_name),
   ]);
   const { data, error } = await db.from("samman_shipments").insert({
-    organization_id: orgId, company_id, client_id, supplier_id, material_type_id, driver_id, previous_serial_id, serial_id,
+    organization_id: orgId, company_id, client_id, supplier_id, material_type_id, driver_id,
     entry_date: v.entry_at, exit_date: v.exit_at, shipment_number: v.shipment_number, kilometers: v.kilometers,
     invoice_value: v.invoice_value, invoice_pdf_path: v.invoice_pdf_path,
     empty_weight: v.empty_weight, full_weight: v.full_weight, client_name: v.client_name, driver_name: v.driver_name,
-    supplier_name: v.supplier_name, company_name: v.establishment, serial_code: next, previous_serial_code: prev, created_by: userId,
-  }).select("id,invoice_number").single();
+    supplier_name: v.supplier_name, company_name: v.establishment, previous_serial_code: prev, created_by: userId,
+  }).select(SHIP_SELECT).single();
   if (error) throw error;
-  await db.from("samman_serial_numbers").update({ status: "used", used_at: new Date().toISOString(), used_by_shipment_id: data.id }).eq("id", serial_id);
-  return { serial_number: next, invoice_number: data.invoice_number };
+  return mapShipment(data);
 }
 
 /** Random unique 8-digit serial not present in shipments or the serial pool. */

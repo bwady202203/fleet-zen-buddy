@@ -211,6 +211,20 @@
       "when": 1796630449308,
       "tag": "0029_samman_price_per_ton",
       "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1796632896553,
+      "tag": "0030_samman_atomic_invoice_serials",
+      "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1796632998490,
+      "tag": "0031_samman_defer_serial_shipment_link",
+      "breakpoints": true
     }
   ]
 }

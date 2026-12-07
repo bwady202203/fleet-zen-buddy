@@ -1,0 +1,1 @@
+ALTER TABLE public.samman_serial_numbers ALTER CONSTRAINT samman_serial_used_by_fk DEFERRABLE INITIALLY DEFERRED;

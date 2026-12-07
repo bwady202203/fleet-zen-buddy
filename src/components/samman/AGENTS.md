@@ -1,0 +1,1 @@
+Samman invoices reuse one saved-record document for measured previews and body-level isolated A4 print portals, so registration and register reprints remain identical.
