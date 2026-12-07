@@ -1,6 +1,7 @@
 import AccountingPageHeader from "@/components/accounting/AccountingPageHeader";
 import SammanNavigation from "@/components/samman/SammanNavigation";
 import SammanReturnLink from "@/components/samman/SammanReturnLink";
+import SammanMaterialsTable from "@/components/samman/SammanMaterialsTable";
 import { useCrusherProgram } from "@/lib/crusherProgram";
 import { listSammanLookup, addSammanLookup, deleteSammanLookup, generateSammanSerial } from "@/lib/sammanData";
 import { useEffect, useState } from "react";
@@ -131,6 +132,7 @@ export default function CrusherData({ embeddedClients = false }: { embeddedClien
             </Link>
           </Button>
         )}
+        {cfg.k === "client" && isSamman && <SammanMaterialsTable organizationId={orgId} />}
         {!embeddedClients && !isSamman && <div className="space-y-2">
           <div className="flex flex-wrap gap-2">
             {KINDS.map((x) => (
