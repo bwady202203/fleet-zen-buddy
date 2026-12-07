@@ -1,9 +1,10 @@
 import AccountingPageHeader from "@/components/accounting/AccountingPageHeader";
 import SammanNavigation from "@/components/samman/SammanNavigation";
+import SammanReturnLink from "@/components/samman/SammanReturnLink";
 import { useCrusherProgram } from "@/lib/crusherProgram";
 import { listSammanLookup, addSammanLookup, deleteSammanLookup } from "@/lib/sammanData";
 import { useEffect, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { useSearchParams } from "react-router-dom";
 import { ArrowRight, Building2, Contact, Hash, Plus, Trash2, Truck, Users } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -61,21 +62,16 @@ export default function CrusherData({ embeddedClients = false }: { embeddedClien
       {!embeddedClients && prog.key === "samman" && <SammanNavigation />}
       {!embeddedClients && <header className="border-b bg-card">
         {prog.key === "samman" ? (<div className="container mx-auto px-4 py-3 flex items-center gap-3">
-          <Link to={prog.base} className="hover:text-primary"><ArrowRight className="h-6 w-6" /></Link>
+          <SammanReturnLink />
           <div><h1 className="text-lg font-bold">بيانات {prog.name}</h1><p className="text-xs text-muted-foreground">{tabsHint}</p></div>
         </div>) : (<div className="container mx-auto px-4 py-3"><AccountingPageHeader title={<>بيانات {prog.name}</>} titleClassName="text-lg font-bold" description={<p className="text-xs text-muted-foreground">{tabsHint}</p>} /></div>)}
       </header>}
       <main className="container mx-auto px-4 py-6 max-w-4xl space-y-4">
-        {!embeddedClients && <div className="space-y-2">
+        {!embeddedClients && !isSamman && <div className="space-y-2">
           <div className="flex flex-wrap gap-2">
             {KINDS.map((x) => (
               <Button key={x.k} variant={x.k === cfg.k ? "default" : "outline"} onClick={() => setSp({ tab: x.k })}><x.icon className="h-4 w-4 ml-1" />{x.t}</Button>))}
           </div>
-          {prog.key === "samman" && (
-            <div className="flex flex-wrap gap-2 border-t pt-2">
-              <Button variant={cfg.k === CLIENT_KIND.k ? "default" : "outline"} onClick={() => setSp({ tab: CLIENT_KIND.k })}><CLIENT_KIND.icon className="h-4 w-4 ml-1" />{CLIENT_KIND.t}</Button>
-            </div>
-          )}
         </div>}
         <section className="rounded-xl border bg-card p-4 space-y-3">
           <h2 className="font-bold text-primary">إضافة {cfg.t}</h2>

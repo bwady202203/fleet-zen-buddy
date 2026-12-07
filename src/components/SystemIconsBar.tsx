@@ -2,6 +2,8 @@ import { LogOut, Download, Clock, User, ArrowRight, PieChart, Building2 } from "
 import { Button } from "@/components/ui/button";
 import { SafeSidebarTrigger } from "@/components/SafeSidebarTrigger";
 import { useAuth } from "@/contexts/AuthContext";
+import { usePermissions } from "@/contexts/PermissionsContext";
+import { getSammanReturnPath } from "@/lib/sammanNavigation";
 import { useState, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { format } from "date-fns";
@@ -13,6 +15,7 @@ import wizerLogo from "@/assets/wizer-logo.png.asset.json";
 
 export const SystemIconsBar = () => {
   const { signOut, user, userRole } = useAuth();
+  const { isSammanOnly } = usePermissions();
   const navigate = useNavigate();
   const location = useLocation();
   const isHome = location.pathname === "/";
@@ -172,7 +175,7 @@ export const SystemIconsBar = () => {
             </button>
             {!isHome && (
               <Button
-                onClick={() => navigate(getHomePathForPath(location.pathname))}
+                onClick={() => navigate(location.pathname.startsWith("/samman/") ? getSammanReturnPath(isSammanOnly) : getHomePathForPath(location.pathname))}
                 variant="outline"
                 size="sm"
                 className="h-8 gap-1.5 hover:bg-primary/10 border-primary/30"

@@ -1,9 +1,9 @@
 import AccountingPageHeader from "@/components/accounting/AccountingPageHeader";
 import SammanNavigation from "@/components/samman/SammanNavigation";
+import SammanReturnLink from "@/components/samman/SammanReturnLink";
 import { useCrusherProgram } from "@/lib/crusherProgram";
 import { listSammanLookup, saveSammanShipment, getSammanDriverBySerial } from "@/lib/sammanData";
 import { useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
 import { ArrowRight, Factory, FileText, Plus, Scale, Building2, CalendarClock, Hash, Truck, ChevronDown } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -157,7 +157,7 @@ export default function CrusherPro() {
       <header className="border-b bg-card/90 backdrop-blur">
         <div className="container mx-auto px-4 py-3">
           {prog.key === "samman" ? (<div className="flex items-center gap-3">
-            <Link to="/accounting/projects" className="hover:text-primary" aria-label="رجوع"><ArrowRight className="h-6 w-6" /></Link>
+            <SammanReturnLink />
             <span className="shipment-chip shipment-chip-blue"><Factory className="h-5 w-5" /></span>
             <div className="min-w-0">
               <h1 className="text-lg font-bold leading-6">{prog.name}</h1>

@@ -16,7 +16,7 @@ const SammanNavigation = () => {
   const currentTab = new URLSearchParams(search).get("tab") || "driver";
 
   return (
-    <nav aria-label="شاشات برنامج الصمان" className="border-b bg-background print:hidden">
+    <nav aria-label="شاشات برنامج الصمان" className="sticky top-0 z-30 border-b bg-background shadow-sm print:hidden">
       <div className="container mx-auto grid max-w-5xl grid-cols-3 gap-2 px-4 py-3 sm:grid-cols-6">
         {items.map((item) => {
           const Icon = item.icon;

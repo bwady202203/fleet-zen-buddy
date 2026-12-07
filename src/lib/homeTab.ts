@@ -1,6 +1,7 @@
 import { navigationGroups } from "@/components/SystemNavigationSidebar";
 import { ACCOUNTING_DASHBOARD_PATH } from "@/lib/accountingNavigation";
 import { LOADS_MANAGEMENT_PATH } from "@/lib/registerNavigation";
+import { getSammanReturnPath } from "@/lib/sammanNavigation";
 
 export type HomeTab = "overview" | "accounting" | "loads" | "fleet" | "hr" | "favorites" | "statistics";
 
@@ -42,6 +43,7 @@ export const getHomeTabForPath = (pathname: string): HomeTab => {
 
 /** مسار الرجوع إلى الشاشة الرئيسية مع التبويب المناسب */
 export const getHomePathForPath = (pathname: string): string => {
+  if (pathname === "/samman" || pathname.startsWith("/samman/")) return getSammanReturnPath();
   if (pathname === "/loads/list") return LOADS_MANAGEMENT_PATH;
   // العودة إلى بطاقات المحاسبة المالية في الشاشة الرئيسية
   if (pathname === "/accounting" || pathname.startsWith("/accounting/")) return ACCOUNTING_DASHBOARD_PATH;
