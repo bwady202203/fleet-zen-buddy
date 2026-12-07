@@ -35,7 +35,7 @@ export default function SammanApprovedShipments() {
     book.Workbook = { Views: [{ RTL: true }] } as any;
     XLSX.utils.book_append_sheet(book, sheet, "الشحنات المعتمدة"); XLSX.writeFile(book, "الشحنات-المعتمدة.xlsx");
   };
-  return <div className="min-h-screen bg-background" dir="rtl"><SammanNavigation />
+  return <div className="samman-theme samman-page min-h-screen" dir="rtl"><SammanNavigation />
     <header className="border-b bg-card"><div className="container mx-auto flex items-center gap-3 px-4 py-3"><SammanReturnLink />
       <ClipboardCheck className="h-6 w-6 text-primary" /><h1 className="text-lg font-bold">تقرير الشحنات المعتمدة</h1></div></header>
     <main className="container mx-auto space-y-5 px-4 py-6">

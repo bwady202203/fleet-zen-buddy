@@ -2,6 +2,48 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Shared, scoped screen theme. Printed documents retain their existing paper styles. */
+.samman-theme {
+  --background: 215 100% 98%;
+  --foreground: 234 78% 22%;
+  --card: 0 0% 100%;
+  --card-foreground: 234 78% 22%;
+  --primary: 216 100% 50%;
+  --primary-foreground: 0 0% 100%;
+  --secondary: 215 100% 96%;
+  --secondary-foreground: 225 88% 38%;
+  --muted: 215 86% 96%;
+  --muted-foreground: 221 30% 45%;
+  --accent: 215 100% 94%;
+  --accent-foreground: 225 88% 38%;
+  --border: 216 100% 89%;
+  --input: 216 100% 84%;
+  --ring: 216 100% 50%;
+  --samman-shadow: 0 2px 5px hsl(216 90% 45% / .12);
+  --samman-active-shadow: 0 3px 8px hsl(216 100% 50% / .24);
+  background: hsl(var(--background));
+  color: hsl(var(--foreground));
+  font-family: Cairo, sans-serif;
+  letter-spacing: 0;
+}
+.dark .samman-theme {
+  --background: 224 30% 12%;
+  --foreground: 215 100% 94%;
+  --card: 224 27% 16%;
+  --card-foreground: 215 100% 94%;
+  --primary: 213 100% 65%;
+  --primary-foreground: 228 65% 12%;
+  --secondary: 223 35% 22%;
+  --secondary-foreground: 213 100% 80%;
+  --muted: 224 25% 20%;
+  --muted-foreground: 216 30% 74%;
+  --accent: 222 45% 25%;
+  --accent-foreground: 213 100% 84%;
+  --border: 222 35% 30%;
+  --input: 220 40% 38%;
+  --ring: 213 100% 65%;
+}
+
 /* Invoice paper keeps print contrast independent of the surrounding theme. */
 .load-invoice-preview {
   --card: var(--statement-paper);

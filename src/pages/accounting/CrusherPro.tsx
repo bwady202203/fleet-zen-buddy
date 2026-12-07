@@ -180,7 +180,7 @@ export default function CrusherPro() {
   };
 
   return (
-    <div className="shipment-page min-h-screen" dir="rtl">
+    <div className={prog.key === "samman" ? "samman-theme samman-page min-h-screen" : "shipment-page min-h-screen"} dir="rtl">
       {prog.key === "samman" && <SammanNavigation />}
       <header className="border-b bg-card/90 backdrop-blur">
         <div className="container mx-auto px-4 py-3">

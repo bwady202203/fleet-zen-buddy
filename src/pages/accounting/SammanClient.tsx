@@ -61,7 +61,7 @@ export default function SammanClient() {
     if (error) toast.error(error.message); else { setClient(data); toast.success("تم حفظ بيانات العميل"); }
     setSaving(null);
   };
-  return <div className="min-h-screen bg-background" dir="rtl"><SammanNavigation />
+  return <div className="samman-theme samman-page min-h-screen" dir="rtl"><SammanNavigation />
     <header className="border-b bg-card"><div className="container mx-auto flex items-center gap-3 px-4 py-3"><SammanReturnLink />
       <Contact className="h-6 w-6 text-primary" /><h1 className="text-lg font-bold">{client?.name || "بيانات العميل"}</h1></div></header>
     <main className="container mx-auto max-w-4xl space-y-5 px-4 py-6">

@@ -25,14 +25,12 @@ const bigCards = [
     description: "تسجيل شحنة في برنامج الصمان",
     icon: Truck,
     path: "/samman/new",
-    gradient: "from-yellow-500 to-amber-700",
   },
   {
     title: "عرض الشحنات",
     description: "كل الشحنات مع الفواتير وملفات PDF",
     icon: ClipboardList,
     path: "/samman/shipments",
-    gradient: "from-sky-500 to-blue-700",
   },
 ];
 
@@ -92,32 +90,32 @@ const SammanDashboard = () => {
   });
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-background via-background to-amber-500/5" dir="rtl">
+    <div className="samman-theme samman-page min-h-screen" dir="rtl">
       <SammanNavigation />
       <main className="container mx-auto max-w-5xl px-4 py-10">
-        <header className="mb-8 overflow-hidden rounded-3xl border border-amber-200/70 bg-gradient-to-l from-amber-500 via-amber-600 to-yellow-700 p-6 text-white shadow-lg sm:p-8">
+        <header className="samman-overview-heading mb-8">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div>
-              <p className="text-sm font-semibold text-amber-100">برنامج الصمان</p>
-              <h1 className="mt-1 text-3xl font-extrabold tracking-tight sm:text-4xl">لوحة الصمان</h1>
+              <p className="text-sm font-semibold text-muted-foreground">برنامج الصمان</p>
+              <h1 className="mt-1 text-3xl font-extrabold sm:text-4xl">لوحة الصمان</h1>
             </div>
-            <div className="flex items-center gap-2 rounded-2xl bg-white/15 px-4 py-2 text-sm font-bold backdrop-blur">
+            <div className="flex items-center gap-2 rounded-lg bg-secondary px-4 py-2 text-sm font-bold backdrop-blur">
               <CalendarDays className="h-4 w-4" />
               <span>{today}</span>
             </div>
           </div>
 
           <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <div className="rounded-2xl bg-white/15 px-4 py-3 backdrop-blur">
-              <p className="flex items-center gap-2 text-xs font-bold text-amber-100">
+            <div className="rounded-lg bg-secondary px-4 py-3 backdrop-blur">
+              <p className="flex items-center gap-2 text-xs font-bold text-muted-foreground">
                 <ClipboardList className="h-4 w-4" /> شحنات اليوم
               </p>
               <p className="mt-1 text-2xl font-extrabold">
                 {todayCount === null ? "…" : numberFormat.format(todayCount)}
               </p>
             </div>
-            <div className="rounded-2xl bg-white/15 px-4 py-3 backdrop-blur">
-              <p className="flex items-center gap-2 text-xs font-bold text-amber-100">
+            <div className="rounded-lg bg-secondary px-4 py-3 backdrop-blur">
+              <p className="flex items-center gap-2 text-xs font-bold text-muted-foreground">
                 <Scale className="h-4 w-4" /> وزن اليوم (كجم)
               </p>
               <p className="mt-1 text-2xl font-extrabold">
@@ -134,10 +132,10 @@ const SammanDashboard = () => {
               <Link
                 key={card.path}
                 to={card.path}
-                className="group rounded-3xl border border-border bg-card p-6 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-xl"
+                className="samman-home-card group border p-6 shadow-sm transition-all duration-300 motion-safe:hover:-translate-y-1 hover:shadow-xl"
               >
                 <span
-                  className={`flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br ${card.gradient} text-white shadow-md transition-transform duration-300 group-hover:scale-110`}
+                  className="samman-home-icon flex h-14 w-14 items-center justify-center rounded-lg transition-transform duration-300 motion-safe:group-hover:scale-110"
                 >
                   <Icon className="h-7 w-7" />
                 </span>
@@ -149,7 +147,7 @@ const SammanDashboard = () => {
         </section>
 
         <section className="mt-8">
-          <h2 className="mb-3 text-lg font-extrabold text-foreground">بيانات الكسارة</h2>
+          <h2 className="mb-3 text-lg font-extrabold text-foreground">بيانات برنامج الصمان</h2>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             {dataCards.map((card) => {
               const Icon = card.icon;
@@ -157,9 +155,9 @@ const SammanDashboard = () => {
                 <Link
                   key={card.path}
                   to={card.path}
-                  className="group flex flex-col items-center gap-2 rounded-2xl border border-border bg-card px-3 py-5 text-center shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-amber-400 hover:shadow-md"
+                  className="samman-home-card group flex flex-col items-center gap-2 border px-3 py-5 text-center transition-all duration-300 motion-safe:hover:-translate-y-1 hover:border-primary hover:shadow-md"
                 >
-                  <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-amber-100 text-amber-700 transition-transform duration-300 group-hover:scale-110">
+                  <span className="samman-home-icon flex h-11 w-11 items-center justify-center rounded-lg transition-transform duration-300 motion-safe:group-hover:scale-110">
                     <Icon className="h-5 w-5" />
                   </span>
                   <span className="text-sm font-bold text-foreground">{card.title}</span>

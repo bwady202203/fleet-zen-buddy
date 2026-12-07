@@ -8,7 +8,7 @@ import CrusherShipmentsList from "@/components/crusher/CrusherShipmentsList";
 export default function CrusherShipments() {
   const prog = useCrusherProgram();
   return (
-    <div className="min-h-screen bg-background" dir="rtl">
+    <div className={prog.key === "samman" ? "samman-theme samman-page min-h-screen" : "min-h-screen bg-background"} dir="rtl">
       {prog.key === "samman" && <SammanNavigation />}
       <header className="border-b bg-card">
         {prog.key === "samman" ? (<div className="container mx-auto px-4 py-3 flex items-center gap-3">

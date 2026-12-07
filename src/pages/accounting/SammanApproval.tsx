@@ -118,7 +118,7 @@ export default function SammanApproval() {
   };
   const approved = selected?.approval_status === "approved";
 
-  return <div className="min-h-screen bg-background" dir="rtl">
+  return <div className="samman-theme samman-page min-h-screen" dir="rtl">
     <SammanNavigation />
     <header className="border-b bg-card"><div className="container mx-auto flex items-center gap-3 px-4 py-3">
       <SammanReturnLink /><ClipboardCheck className="h-6 w-6 text-primary" /><h1 className="text-lg font-bold">اعتماد شحنة</h1>

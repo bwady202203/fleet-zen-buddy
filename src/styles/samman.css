@@ -1,0 +1,104 @@
+@media screen {
+  .samman-page { padding-bottom: 24px; }
+  .samman-page > header {
+    margin: 0 16px;
+    border: 1px solid hsl(var(--border));
+    border-radius: 8px 8px 0 0;
+    background: hsl(var(--card));
+    box-shadow: var(--samman-shadow);
+  }
+  .samman-page > header h1 { overflow-wrap: anywhere; font-weight: 800; }
+  .samman-page > header > div { padding-top: 20px; padding-bottom: 20px; }
+  .samman-page > main {
+    width: calc(100% - 32px);
+    max-width: none;
+    margin: 0 16px;
+    padding: 24px;
+    border: 1px solid hsl(var(--border));
+    border-top: 0;
+    border-radius: 0 0 8px 8px;
+    background: hsl(var(--card));
+    box-shadow: var(--samman-shadow);
+  }
+  .samman-theme input:not([type=file]), .samman-theme select,
+  .samman-theme .shipment-field {
+    min-width: 0;
+    border-color: hsl(var(--input));
+    border-radius: 8px;
+    background: hsl(var(--card));
+    color: hsl(var(--foreground));
+    box-shadow: var(--samman-shadow);
+  }
+  .samman-theme input:read-only { background: hsl(var(--secondary)); }
+  .samman-theme button, .samman-theme a { letter-spacing: 0; }
+  .samman-theme table { background: hsl(var(--card)); }
+  .samman-theme thead { background: hsl(var(--secondary)); color: hsl(var(--foreground)); }
+  .samman-theme th { font-weight: 800; }
+  .samman-theme td { border-color: hsl(var(--border)); }
+  .samman-theme tbody tr:nth-child(even) { background: hsl(var(--secondary) / .6); }
+  .samman-theme tbody tr:hover { background: hsl(var(--accent) / .6); }
+  .samman-theme .shipment-panel {
+    border-radius: 0;
+    border: 0;
+    border-bottom: 1px solid hsl(var(--border));
+    background: transparent;
+    box-shadow: none;
+  }
+  .samman-theme .shipment-chip, .samman-theme .shipment-net {
+    background: hsl(var(--secondary));
+    color: hsl(var(--primary));
+    border-color: hsl(var(--border));
+  }
+  .samman-theme [role=tablist] { background: hsl(var(--secondary)); flex-wrap: wrap; height: auto; }
+  .samman-theme [role=tab][data-state=active] { background: hsl(var(--primary)); color: hsl(var(--primary-foreground)); }
+}
+.samman-nav { background: hsl(var(--background) / .97); backdrop-filter: blur(12px); }
+.samman-nav-item {
+  border-radius: 8px;
+  border: 1px solid hsl(var(--border));
+  background: hsl(var(--card));
+  color: hsl(var(--foreground));
+  box-shadow: var(--samman-shadow);
+  transition: transform 160ms ease, background 160ms ease;
+}
+.samman-nav-item svg { color: hsl(var(--primary)); }
+.samman-nav-item:hover { background: hsl(var(--secondary)); transform: translateY(-2px); }
+.samman-nav-item[aria-current=page] {
+  background: hsl(var(--primary));
+  border-color: hsl(var(--primary));
+  color: hsl(var(--primary-foreground));
+  box-shadow: var(--samman-active-shadow);
+}
+.samman-nav-item[aria-current=page] svg { color: inherit; }
+.samman-directory-form { padding-bottom: 20px; border-bottom: 1px solid hsl(var(--border)); }
+.samman-record {
+  display: flex; gap: 16px; padding: 16px; min-width: 0;
+  border: 1px solid hsl(var(--border)); border-radius: 8px;
+  background: hsl(var(--card)); box-shadow: var(--samman-shadow);
+}
+.samman-record-icon {
+  display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  width: 64px; height: 64px; border-radius: 8px;
+  background: hsl(var(--accent)); color: hsl(var(--primary));
+}
+.samman-record-index {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 28px; height: 28px; padding: 0 6px; border-radius: 8px;
+  background: hsl(var(--accent)); color: hsl(var(--primary)); font-weight: 800;
+}
+.samman-record-name { overflow-wrap: anywhere; font-weight: 800; line-height: 1.7; }
+.samman-record-actions { display: flex; gap: 8px; align-items: center; margin-top: 12px; flex-wrap: wrap; }
+.samman-footer { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
+.samman-home-card { border-radius: 8px; border-color: hsl(var(--border)); background: hsl(var(--card)); box-shadow: var(--samman-shadow); }
+.samman-home-icon { background: hsl(var(--accent)); color: hsl(var(--primary)); }
+.samman-overview-heading { padding-bottom: 20px; border-bottom: 1px solid hsl(var(--border)); }
+@media (max-width: 639px) {
+  .samman-page > header { margin: 0 8px; }
+  .samman-page > main { width: calc(100% - 16px); margin: 0 8px; padding: 16px 12px; }
+  .samman-record { padding: 12px; gap: 12px; }
+  .samman-record-icon { width: 48px; height: 48px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .samman-nav-item { transition: none; }
+  .samman-nav-item:hover { transform: none; }
+}

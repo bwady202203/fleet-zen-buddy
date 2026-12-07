@@ -5,7 +5,7 @@ import { useCrusherProgram } from "@/lib/crusherProgram";
 import { listSammanLookup, addSammanLookup, deleteSammanLookup } from "@/lib/sammanData";
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { ArrowRight, Building2, Contact, Hash, Plus, Trash2, Truck, Users } from "lucide-react";
+import { ArrowRight, Building2, Contact, Hash, Plus, Trash2, Truck, Users, FileText, ChevronRight, ChevronLeft } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -32,6 +32,7 @@ export default function CrusherData({ embeddedClients = false }: { embeddedClien
   const [orgId, setOrgId] = useState<string | null>(null);
   const [rows, setRows] = useState<any[]>([]);
   const [name, setName] = useState(""); const [extra, setExtra] = useState("");
+  const [page, setPage] = useState(0);
 
   useEffect(() => { (async () => {
     const { data: u } = await supabase.auth.getUser(); if (!u.user) return;
@@ -42,7 +43,7 @@ export default function CrusherData({ embeddedClients = false }: { embeddedClien
     const { data } = await (supabase as any).from("crusher_lookups").select("*").eq("kind", cfg.k).eq("program", prog.key).order("created_at", { ascending: false });
     setRows(data || []);
   };
-  useEffect(() => { load(); setName(""); setExtra(""); }, [cfg.k, prog.key]);
+  useEffect(() => { load(); setName(""); setExtra(""); setPage(0); }, [cfg.k, prog.key]);
 
   const add = async () => {
     const n = name.trim(); if (!n || !orgId) return;
@@ -57,13 +58,17 @@ export default function CrusherData({ embeddedClients = false }: { embeddedClien
     if (error) toast.error(error.message); else load();
   };
 
+  const pageCount = Math.max(1, Math.ceil(rows.length / 9));
+  const visiblePage = Math.min(page, pageCount - 1);
+  const Icon = cfg.icon;
   return (
-    <div className={embeddedClients ? "bg-background" : "min-h-screen bg-background"} dir="rtl">
+    <div className={isSamman ? `samman-theme ${embeddedClients ? "" : "samman-page min-h-screen"}` : "min-h-screen bg-background"} dir="rtl">
       {!embeddedClients && prog.key === "samman" && <SammanNavigation />}
       {!embeddedClients && <header className="border-b bg-card">
         {prog.key === "samman" ? (<div className="container mx-auto px-4 py-3 flex items-center gap-3">
           <SammanReturnLink />
-          <div><h1 className="text-lg font-bold">بيانات {prog.name}</h1><p className="text-xs text-muted-foreground">{tabsHint}</p></div>
+          <Icon className="h-7 w-7 shrink-0 text-primary" />
+          <div><h1 className="text-lg font-bold">بيانات برنامج الصمان — {cfg.t}</h1><p className="text-xs text-muted-foreground">برنامج الصمان / {cfg.t}</p></div>
         </div>) : (<div className="container mx-auto px-4 py-3"><AccountingPageHeader title={<>بيانات {prog.name}</>} titleClassName="text-lg font-bold" description={<p className="text-xs text-muted-foreground">{tabsHint}</p>} /></div>)}
       </header>}
       <main className="container mx-auto px-4 py-6 max-w-4xl space-y-4">
@@ -73,7 +78,7 @@ export default function CrusherData({ embeddedClients = false }: { embeddedClien
               <Button key={x.k} variant={x.k === cfg.k ? "default" : "outline"} onClick={() => setSp({ tab: x.k })}><x.icon className="h-4 w-4 ml-1" />{x.t}</Button>))}
           </div>
         </div>}
-        <section className="rounded-xl border bg-card p-4 space-y-3">
+        <section className={isSamman ? "samman-directory-form space-y-3" : "rounded-xl border bg-card p-4 space-y-3"}>
           <h2 className="font-bold text-primary">إضافة {cfg.t}</h2>
           <div className="grid md:grid-cols-[1fr_1fr_auto] gap-2">
             <Input placeholder={cfg.name} value={name} inputMode={cfg.k === "serial" ? "numeric" : undefined} maxLength={cfg.k === "serial" ? 8 : undefined} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === "Enter" && add()} />
@@ -81,7 +86,35 @@ export default function CrusherData({ embeddedClients = false }: { embeddedClien
             <Button onClick={add}><Plus className="h-4 w-4 ml-1" />إضافة</Button>
           </div>
         </section>
-        <div className="rounded-xl border overflow-hidden">
+        {isSamman ? <>
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
+            {rows.slice(visiblePage * 9, (visiblePage + 1) * 9).map((r, i) => (
+              <article className="samman-record" key={r.id}>
+                <span className="samman-record-icon"><Icon className="h-8 w-8" aria-hidden="true" /></span>
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-start justify-between gap-2">
+                    <h2 className="samman-record-name text-sm">{r.name}</h2>
+                    <span className="samman-record-index">{visiblePage * 9 + i + 1}</span>
+                  </div>
+                  <p className="mt-1 break-words text-sm text-muted-foreground">{r.extra || "—"}</p>
+                  <div className="samman-record-actions">
+                    {cfg.k === "client" && <Button asChild variant="outline" size="sm"><Link to={`/samman/clients/${r.id}`}><FileText className="ml-1 h-4 w-4" />تفاصيل العميل</Link></Button>}
+                    <Button variant="ghost" size="icon" title={`حذف ${r.name}`} aria-label={`حذف ${r.name}`} onClick={() => del(r.id)}><Trash2 className="h-4 w-4 text-destructive" /></Button>
+                  </div>
+                </div>
+              </article>
+            ))}
+          </div>
+          {!rows.length && <p className="py-8 text-center text-muted-foreground">لا توجد بيانات</p>}
+          <footer className="samman-footer border-t pt-4">
+            <span className="flex items-center gap-2 rounded-lg bg-secondary px-3 py-2 text-sm font-bold text-primary"><FileText className="h-4 w-4" />إجمالي السجلات: {rows.length}</span>
+            {pageCount > 1 && <div className="flex items-center gap-2" aria-label="صفحات البيانات">
+              <Button variant="outline" size="icon" disabled={visiblePage === 0} aria-label="الصفحة السابقة" onClick={() => setPage(visiblePage - 1)}><ChevronRight className="h-5 w-5" /></Button>
+              <span className="samman-record-index">{visiblePage + 1} / {pageCount}</span>
+              <Button variant="outline" size="icon" disabled={visiblePage + 1 >= pageCount} aria-label="الصفحة التالية" onClick={() => setPage(visiblePage + 1)}><ChevronLeft className="h-5 w-5" /></Button>
+            </div>}
+          </footer>
+        </> : <div className="rounded-xl border overflow-hidden">
           <table className="w-full text-sm">
             <thead className="bg-primary/10"><tr><th className="p-2 w-12">#</th><th className="p-2 text-right">{cfg.name}</th><th className="p-2 text-right">{cfg.extra}</th><th className="p-2 w-16"></th></tr></thead>
             <tbody>
@@ -91,7 +124,7 @@ export default function CrusherData({ embeddedClients = false }: { embeddedClien
                   <td className="p-2 text-center"><button aria-label="حذف" onClick={() => del(r.id)}><Trash2 className="h-4 w-4 text-destructive" /></button></td></tr>))}
             </tbody>
           </table>
-        </div>
+        </div>}
       </main>
     </div>
   );

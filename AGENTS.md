@@ -35,3 +35,5 @@ The home Clients tab lazy-loads CrusherData in clients-only embedded mode and re
 Samman pages use sticky SammanNavigation instead of duplicate lookup tabs and share getSammanReturnPath for page and global return controls, preserving restricted users' program home.
 Samman approval uses an organization-scoped invoice lookup with explicit duplicate selection and a security-invoker atomic update-and-approve RPC; approved reports batch all stored approvals rather than treating imported shipments as approved.
 Samman invoices get server-generated numbers and per-client material price snapshots on insert; a shared ton calculator previews totals, and server triggers recalculate edits without repricing historical shipments from changed directory prices.
+
+SammanNavigation imports shared scoped screen tokens; theme standalone and embedded Samman views without changing other modules or print styles.

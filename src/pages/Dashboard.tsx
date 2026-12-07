@@ -236,7 +236,7 @@ const Dashboard = () => {
             <FavoriteShortcuts />
           </TabsContent>
 
-          <TabsContent value="samman" dir="rtl">
+          <TabsContent value="samman" dir="rtl" className="samman-theme">
             <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
               {[
                 { title: "شحنة جديدة", path: "/samman/new" },
@@ -252,9 +252,9 @@ const Dashboard = () => {
                 { title: "برنامج الكسارة", path: "/accounting/crusher" },
               ].map((item) => (
                 <Link key={item.path} to={item.path}>
-                  <Card className="h-full transition-all hover:-translate-y-1 hover:border-primary/40 hover:shadow-lg">
+                  <Card className="samman-home-card h-full transition-all motion-safe:hover:-translate-y-1 hover:border-primary/40 hover:shadow-lg">
                     <CardContent className="flex flex-col items-center gap-3 p-6 text-center">
-                      <div className="rounded-xl bg-amber-100 p-3 text-amber-700">
+                      <div className="samman-home-icon rounded-lg p-3">
                         {item.icon ? <item.icon className="h-7 w-7" /> : <Truck className="h-7 w-7" />}
                       </div>
                       <span className="font-semibold">{item.title}</span>
