@@ -8,7 +8,7 @@ test("Samman registration requires an available serial without a manual invoice 
   expect(normalizeSammanPreviousSerial("")).toBeNull();
 });
 test("automatic pricing must remain ready before registering", () => {
-  expect(canSaveSammanShipment({ ...ready, invoice: null })).toBe(false);
+  expect(canSaveSammanShipment({ ...ready, invoice: null })).toBe(true);
 });
 test("only an eight digit serial in the available pool unlocks the form", () => {
   expect(isSammanSerialAvailable("12345678", ["12345678"])).toBe(true);

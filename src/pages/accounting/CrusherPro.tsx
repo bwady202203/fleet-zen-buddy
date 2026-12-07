@@ -176,7 +176,7 @@ export default function CrusherPro() {
         exit_at: f.exitDate ? new Date(`${f.exitDate}T${f.exitTime || "00:00"}`).toISOString() : null,
         material_type: f.material || null, client_name: f.client || null, kilometers: num(f.km),
         driver_name: f.driver || null, shipment_number: f.shipment || null, supplier_name: f.supplier || null,
-        invoice_number: f.invNo.trim(), invoice_value: prog.key === "samman" ? pricedInvoice?.amount : num(f.invValue), previous_serial: f.prevSerial.trim(),
+        invoice_number: f.invNo.trim(), invoice_value: prog.key === "samman" ? (pricedInvoice?.amount ?? 0) : num(f.invValue), previous_serial: f.prevSerial.trim(),
         invoice_pdf_path: path, empty_weight: num(f.emptyW), full_weight: num(f.fullW),
       };
       let data: any;
@@ -331,7 +331,7 @@ export default function CrusherPro() {
           <div className="flex items-center justify-between gap-3 flex-wrap">
             <div className="flex items-center gap-2 text-sm font-semibold text-foreground/75">
               <Truck className="h-4 w-4" />
-              {ready ? "جميع البيانات الإجبارية مكتملة — يمكنك الحفظ" : prog.key === "samman" ? "اختر العميل والمادة بسعر مسجل وراجع الأوزان" : "أكمل رقم الفاتورة + سريال سابق (8 أرقام) + رفع PDF"}
+              {ready ? "جميع البيانات الإجبارية مكتملة — يمكنك الحفظ" : prog.key === "samman" ? "اختر العميل والمادة وراجع الأوزان" : "أكمل رقم الفاتورة + سريال سابق (8 أرقام) + رفع PDF"}
             </div>
             <Button className="h-11 min-w-56 px-6 text-base" disabled={!ready || saving} onClick={save}>
               {saving ? "جارٍ الحفظ..." : ready ? "حفظ الشحنة" : "أكمل البيانات الإجبارية"}
