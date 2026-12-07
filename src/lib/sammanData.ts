@@ -1,4 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
+import { normalizeSammanPreviousSerial } from "@/lib/sammanRegistration";
 
 /** Reads/writes Al-Samman's dedicated tables and maps them to the shared crusher screen shapes. */
 const db = supabase as any;
@@ -56,6 +57,7 @@ export async function listSammanLookup(kind: string, orgId?: string) {
   const rows = await fetchAll((a, b) => {
     let query = db.from(k.table).select("*");
     if (orgId) query = query.eq("organization_id", orgId);
+    if (kind === "serial") query = query.eq("status", "available");
     return query.order("created_at", { ascending: false }).order("id").range(a, b);
   });
   return rows.map((r) => ({ id: r.id, name: r[k.name], extra: k.extra ? (kind === "serial" ? STATUS[r.status] || r.status : r[k.extra]) : null, raw: r }));
@@ -81,9 +83,12 @@ async function findOrCreate(kind: string, orgId: string, name: string | null) {
 }
 
 export async function saveSammanShipment(orgId: string, userId: string | null, v: any) {
-  const prev = (v.previous_serial as string).trim();
-  const { data: dup } = await db.from("samman_shipments").select("id").eq("previous_serial_code", prev).limit(1);
-  if (dup?.length) throw new Error(`السريال ${prev} مُدخل سابقًا في فاتورة أخرى — أدخل سريالًا لم يُستخدم من قبل`);
+  const prev = normalizeSammanPreviousSerial(v.previous_serial);
+  if (prev) {
+    const { data: dup, error } = await db.from("samman_shipments").select("id").eq("organization_id", orgId).eq("previous_serial_code", prev).limit(1);
+    if (error) throw error;
+    if (dup?.length) throw new Error(`السريال ${prev} مُدخل سابقًا في فاتورة أخرى — أدخل سريالًا لم يُستخدم من قبل`);
+  }
   const next = await generateSammanSerial();
   const [company_id, client_id, supplier_id, material_type_id, driver_id, previous_serial_id, serial_id] = await Promise.all([
     findOrCreate("company", orgId, v.establishment), findOrCreate("client", orgId, v.client_name),

@@ -5,6 +5,7 @@ import { useCrusherProgram } from "@/lib/crusherProgram";
 import { useAuth } from "@/contexts/AuthContext";
 import { findSammanMaterialPrice } from "@/lib/sammanClientPrices";
 import { calculateSammanInvoice } from "@/lib/sammanPricing";
+import { canSaveSammanShipment } from "@/lib/sammanRegistration";
 import { listSammanLookup, saveSammanShipment, getSammanDriverBySerial } from "@/lib/sammanData";
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
@@ -142,8 +143,10 @@ export default function CrusherPro() {
   const net = useMemo(() => num(f.fullW) - num(f.emptyW), [f.fullW, f.emptyW]);
   const pricedInvoice = price !== null && priceKey === selectedPriceKey ? calculateSammanInvoice(price, num(f.emptyW), num(f.fullW)) : null;
   const serialOk = /^\d{8}$/.test(f.prevSerial.trim());
-  const unlocked = serialOk && !!file;
-  const ready = (prog.key === "samman" ? !!pricedInvoice && !loadingPrice : !!f.invNo.trim()) && unlocked;
+  const unlocked = prog.key === "samman" || (serialOk && !!file);
+  const ready = prog.key === "samman"
+    ? canSaveSammanShipment({ organizationId: orgId, clientId: clientIds[f.client], materialId: materialIds[f.material], invoice: pricedInvoice, loadingPrice: loadingPrice })
+    : !!f.invNo.trim() && unlocked;
 
   const addMaterial = () => {
     const m = prompt("اسم نوع المادة الجديد")?.trim();
@@ -154,12 +157,15 @@ export default function CrusherPro() {
   };
 
   const save = async () => {
-    if (!ready || !orgId || !file) return;
+    if (!ready || !orgId || (prog.key !== "samman" && !file)) return;
     setSaving(true);
     try {
-      const path = `${orgId}/${Date.now()}-${file.name.replace(/[^\w.-]/g, "_")}`;
-      const up = await supabase.storage.from("crusher-invoices").upload(path, file, { contentType: "application/pdf" });
-      if (up.error) throw up.error;
+      let path: string | null = null;
+      if (file) {
+        path = `${orgId}/${Date.now()}-${file.name.replace(/[^\w.-]/g, "_")}`;
+        const up = await supabase.storage.from("crusher-invoices").upload(path, file, { contentType: "application/pdf" });
+        if (up.error) throw up.error;
+      }
       const payload = {
         organization_id: orgId, program: prog.key, establishment: f.establishment,
         entry_at: new Date(`${f.entryDate}T${f.entryTime || "00:00"}`).toISOString(),
@@ -194,8 +200,8 @@ export default function CrusherPro() {
           </div>) : (<AccountingPageHeader title={<>{prog.name}</>} titleClassName="text-lg font-bold leading-6" description={<p className="text-xs text-muted-foreground">الرئيسية — تسجيل شحنة</p>} icon={<><span className="shipment-chip shipment-chip-blue"><Factory className="h-5 w-5" /></span></>} />)}
           <div className="mt-3 flex flex-wrap items-center gap-x-6 gap-y-2">
             <span className="shipment-step"><b>1</b> معلومات المؤسسة والمواد</span>
-            <span className="shipment-step"><b>2</b> بيانات الفاتورة</span>
-            <span className="shipment-step"><b>3</b> بيانات الوزن</span>
+            {prog.key !== "samman" && <span className="shipment-step"><b>2</b> بيانات الفاتورة</span>}
+            <span className="shipment-step"><b>{prog.key === "samman" ? 2 : 3}</b> بيانات الوزن</span>
           </div>
         </div>
       </header>
@@ -207,7 +213,7 @@ export default function CrusherPro() {
           </F>
         </Section>
 
-        <Section title="سريال الفاتورة وملف PDF (إجباري)" subtitle="أدخلهما أولًا لتفعيل باقي الحقول" icon={FileText} tone="amber">
+        {prog.key !== "samman" && <Section title="سريال الفاتورة وملف PDF (إجباري)" subtitle="أدخلهما أولًا لتفعيل باقي الحقول" icon={FileText} tone="amber">
           <div className="grid md:grid-cols-2 gap-4">
             <F label="رقم سريال الفاتورة السابقة" required>
               <Input inputMode="numeric" maxLength={8} className={inp} value={f.prevSerial} onChange={set("prevSerial")} placeholder="8 أرقام" list="crusher-serials" />
@@ -224,7 +230,7 @@ export default function CrusherPro() {
             </F>
           </div>
           <p className="shipment-subtitle">{serials.length.toLocaleString("en-US")} سريال متاح للاختيار{unlocked ? "" : " — باقي الحقول مقفلة حتى يكتمل السريال والملف"}</p>
-        </Section>
+        </Section>}
 
         <fieldset disabled={!unlocked} className={`space-y-5 min-w-0 transition-opacity ${unlocked ? "" : "opacity-50 pointer-events-none"}`}>
         <Section title="حركة الشحنة | Shipment Movement" subtitle="أوقات الدخول والخروج والبيانات الميدانية" icon={CalendarClock} tone="blue">
@@ -271,28 +277,27 @@ export default function CrusherPro() {
           </div>
         </Section>
 
+        {prog.key !== "samman" && <>
         <Section
           title="بيانات الفاتورة (إجباري) | Invoice Data (Required)"
           subtitle="بدونها لا يمكن حفظ الشحنة أو توليد السريال"
           icon={FileText}
           tone="amber"
-          note={prog.key === "samman" ? "" : "يجب إدخال رقم الفاتورة ورقم سريال صادر من فاتورة سابقة ورفع ملف PDF. سيتم توليد سريال جديد تلقائيًا للفاتورة الحالية."}
+          note="يجب إدخال رقم الفاتورة ورقم سريال صادر من فاتورة سابقة ورفع ملف PDF. سيتم توليد سريال جديد تلقائيًا للفاتورة الحالية."
         >
           <div className="grid md:grid-cols-2 gap-4">
             <F label="رقم الفاتورة" required>
-              <Input aria-label="رقم الفاتورة" className={inp} readOnly={prog.key === "samman"} value={prog.key === "samman" ? "تلقائي عند الحفظ" : f.invNo} onChange={set("invNo")} placeholder="رقم الفاتورة" />
-              {prog.key !== "samman" && <span className={`shipment-pill ${f.invNo.trim() ? "shipment-pill-ok" : ""}`}><Hash className="h-3.5 w-3.5" /> {f.invNo.trim() ? "مكتمل" : "مطلوب"}</span>}
+              <Input aria-label="رقم الفاتورة" className={inp} value={f.invNo} onChange={set("invNo")} placeholder="رقم الفاتورة" />
+              <span className={`shipment-pill ${f.invNo.trim() ? "shipment-pill-ok" : ""}`}><Hash className="h-3.5 w-3.5" /> {f.invNo.trim() ? "مكتمل" : "مطلوب"}</span>
             </F>
             <F label="قيمة الفاتورة (ر.س)">
-              <Input aria-label="قيمة الفاتورة (ر.س)" inputMode="decimal" className={inp} readOnly={prog.key === "samman"} value={prog.key === "samman" ? pricedInvoice?.amount.toFixed(2) ?? "" : f.invValue} onChange={set("invValue")} placeholder="0.00" />
-              {prog.key === "samman" ? <div className="space-y-1 text-sm">
-                <p>كمية الأطنان: {net >= 0 ? (net / 1000).toLocaleString("ar-SA", { maximumFractionDigits: 6 }) : "—"}</p>
-                <p>سعر الطن: {loadingPrice ? "جارٍ جلب السعر…" : price !== null && priceKey === selectedPriceKey ? `${price.toLocaleString("ar-SA")} ر.س` : "غير مسجل للعميل والمادة"}</p>
-                {clientIds[f.client] && <Link className="text-primary underline" to={`/samman/clients/${clientIds[f.client]}`}>أسعار مواد العميل</Link>}
-              </div> : <span className="shipment-subtitle">القيمة الإجمالية للفاتورة</span>}
+              <Input aria-label="قيمة الفاتورة (ر.س)" inputMode="decimal" className={inp} value={f.invValue} onChange={set("invValue")} placeholder="0.00" />
+              <span className="shipment-subtitle">القيمة الإجمالية للفاتورة</span>
             </F>
           </div>
         </Section>
+
+        </>}
 
         <Section title="بيانات الوزن | Weight Data" subtitle="الوزن الصافي يُحتسب تلقائيًا" icon={Scale} tone="green">
           <div className="grid md:grid-cols-3 gap-4">
@@ -311,11 +316,18 @@ export default function CrusherPro() {
         </Section>
         </fieldset>
 
+        {prog.key === "samman" && <div className="flex flex-wrap justify-between gap-4 border-y py-4 text-sm font-semibold">
+          <span>كمية الأطنان: {net >= 0 ? (net / 1000).toLocaleString("ar-SA", { maximumFractionDigits: 6 }) : "—"}</span>
+          <span>سعر الطن: {loadingPrice ? "جارٍ جلب السعر…" : price !== null && priceKey === selectedPriceKey ? `${price.toLocaleString("ar-SA")} ر.س` : "غير مسجل للعميل والمادة"}</span>
+          <span className="text-primary">قيمة الشحنة: {pricedInvoice?.amount.toLocaleString("ar-SA", { minimumFractionDigits: 2 }) ?? "—"} ر.س</span>
+          {clientIds[f.client] && <Link className="text-primary underline" to={`/samman/clients/${clientIds[f.client]}`}>أسعار مواد العميل</Link>}
+        </div>}
+
         <div className="shipment-panel p-4">
           <div className="flex items-center justify-between gap-3 flex-wrap">
             <div className="flex items-center gap-2 text-sm font-semibold text-foreground/75">
               <Truck className="h-4 w-4" />
-              {ready ? "جميع البيانات الإجبارية مكتملة — يمكنك الحفظ" : prog.key === "samman" ? "اختر العميل والمادة بسعر مسجل وأكمل السريال وملف PDF" : "أكمل رقم الفاتورة + سريال سابق (8 أرقام) + رفع PDF"}
+              {ready ? "جميع البيانات الإجبارية مكتملة — يمكنك الحفظ" : prog.key === "samman" ? "اختر العميل والمادة بسعر مسجل وراجع الأوزان" : "أكمل رقم الفاتورة + سريال سابق (8 أرقام) + رفع PDF"}
             </div>
             <Button className="h-11 min-w-56 px-6 text-base" disabled={!ready || saving} onClick={save}>
               {saving ? "جارٍ الحفظ..." : ready ? "حفظ الشحنة" : "أكمل البيانات الإجبارية"}
@@ -354,7 +366,7 @@ export default function CrusherPro() {
             <div className="text-4xl font-bold tracking-widest text-foreground">{savedSerial.serial}</div>
             {prog.key === "samman" && <p className="font-bold">رقم الفاتورة: {savedSerial.inv}</p>}
             <div className="rounded-lg bg-card p-3 border"><QRCodeSVG value={`INV:${savedSerial.inv}|SN:${savedSerial.serial}|PREV:${savedSerial.prev}`} size={150} /></div>
-            <p className="text-sm text-muted-foreground">أدخل هذا الرقم في حقل السريال عند إنشاء الفاتورة التالية (تمت تعبئته تلقائيًا).</p>
+            {prog.key !== "samman" && <p className="text-sm text-muted-foreground">أدخل هذا الرقم في حقل السريال عند إنشاء الفاتورة التالية (تمت تعبئته تلقائيًا).</p>}
             <Button onClick={() => setSavedSerial(null)} className="w-full">متابعة</Button>
             {prog.key === "samman" && <Button asChild variant="outline" className="w-full">
               <Link to={`/samman/approval?invoice=${encodeURIComponent(savedSerial.inv)}`}>اعتماد هذه الشحنة</Link>

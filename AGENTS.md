@@ -36,4 +36,4 @@ Samman pages use sticky SammanNavigation instead of duplicate lookup tabs and sh
 Samman approval uses an organization-scoped invoice lookup with explicit duplicate selection and a security-invoker atomic update-and-approve RPC; approved reports batch all stored approvals rather than treating imported shipments as approved.
 Samman invoices get server-generated numbers and per-client material price snapshots on insert; a shared ton calculator previews totals, and server triggers recalculate edits without repricing historical shipments from changed directory prices.
 
-SammanNavigation imports shared scoped screen tokens; theme standalone and embedded Samman views without changing other modules or print styles.
+SammanNavigation scopes centered screen styles without changing other modules/print. Samman registration uses sammanRegistration for readiness and nullable previous serials, preserving automatic pricing.

@@ -1,7 +1,9 @@
 @media screen {
-  .samman-page { padding-bottom: 24px; }
+  .samman-page { padding: 0 32px 24px; }
   .samman-page > header {
-    margin: 0 16px;
+    width: 100%;
+    max-width: 1200px;
+    margin: 0 auto;
     border: 1px solid hsl(var(--border));
     border-radius: 8px 8px 0 0;
     background: hsl(var(--card));
@@ -10,9 +12,9 @@
   .samman-page > header h1 { overflow-wrap: anywhere; font-weight: 800; }
   .samman-page > header > div { padding-top: 20px; padding-bottom: 20px; }
   .samman-page > main {
-    width: calc(100% - 32px);
-    max-width: none;
-    margin: 0 16px;
+    width: 100%;
+    max-width: 1200px;
+    margin: 0 auto;
     padding: 24px;
     border: 1px solid hsl(var(--border));
     border-top: 0;
@@ -93,8 +95,8 @@
 .samman-home-icon { background: hsl(var(--accent)); color: hsl(var(--primary)); }
 .samman-overview-heading { padding-bottom: 20px; border-bottom: 1px solid hsl(var(--border)); }
 @media (max-width: 639px) {
-  .samman-page > header { margin: 0 8px; }
-  .samman-page > main { width: calc(100% - 16px); margin: 0 8px; padding: 16px 12px; }
+  .samman-page { padding: 0 8px 24px; }
+  .samman-page > main { padding: 16px 12px; }
   .samman-record { padding: 12px; gap: 12px; }
   .samman-record-icon { width: 48px; height: 48px; }
 }
