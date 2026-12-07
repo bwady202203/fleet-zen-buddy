@@ -55,3 +55,10 @@ export function parseDieselExcelPaste(text: string, startColumn = 0): string[][]
   if (rows.length > 1000) throw new Error("يمكن لصق حتى 1000 صف في المرة الواحدة");
   return rows;
 }
+
+export function duplicateVehicleNames(names: string[]): string[] {
+  const seen = new Set<string>();
+  const repeated = new Set<string>();
+  names.forEach((name) => { const key = name.trim(); if (seen.has(key)) repeated.add(key); seen.add(key); });
+  return [...repeated];
+}

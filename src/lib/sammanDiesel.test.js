@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { vehicleOptionLabel, dieselSettingSchema, dieselAmountSchema, dieselValueForCity, clientDieselDestination, parseDieselExcelPaste } from "./sammanDiesel";
+import { duplicateVehicleNames, vehicleOptionLabel, dieselSettingSchema, dieselAmountSchema, dieselValueForCity, clientDieselDestination, parseDieselExcelPaste } from "./sammanDiesel";
 
 test("each vehicle has a distinct diesel value for Dammam, Jubail and Riyadh", () => {
   const row = { dammam_amount: 120, jubail_amount: 180, riyadh_amount: 400, other_amount: 90 };
@@ -45,4 +45,8 @@ test("Excel paste skips a copied table header and handles quoted names", () => {
   expect(parsed.vehicle_type).toBe("تريلا");
   expect(vehicleOptionLabel(parsed)).toBe("1234 أ ب ج — تريلا");
   expect(vehicleOptionLabel({ vehicle_name: "5678", vehicle_type: null })).toBe("5678");
+});
+test("bulk save rejects the same vehicle number entered twice", () => {
+  expect(duplicateVehicleNames(["1042", " 1042 ", "2971"])).toEqual(["1042"]);
+  expect(duplicateVehicleNames(["1042", "2971"])).toEqual([]);
 });
