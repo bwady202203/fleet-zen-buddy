@@ -1,4 +1,5 @@
 import { z } from "zod";
+import * as XLSX from "xlsx";
 
 export const DIESEL_CITIES = [
   { value: "other", label: "أخرى", column: "other_amount" },
@@ -33,4 +34,20 @@ export function dieselValueForCity(setting: Record<string, unknown> | null, city
 
 export function clientDieselDestination(clientName: string, destinations: Record<string, string>): string {
   return DIESEL_CITIES.find((city) => city.value === destinations[clientName])?.label || "غير محدد";
+}
+
+export const DIESEL_PASTE_COLUMNS = ["vehicle_name", ...DIESEL_CITIES.map((city) => city.column)] as const;
+
+export function parseDieselExcelPaste(text: string, startColumn = 0): string[][] {
+  if (!text.trim()) return [];
+  const workbook = XLSX.read(text, { type: "string", raw: true, FS: "\t" });
+  const sheet = workbook.Sheets[workbook.SheetNames[0]];
+  if (!sheet) return [];
+  const rows = XLSX.utils.sheet_to_json<unknown[]>(sheet, { header: 1, raw: true, defval: "", blankrows: true })
+    .map((row) => row.map((cell) => String(cell ?? "").trim()));
+  while (rows.length && rows[rows.length - 1].every((cell) => !cell)) rows.pop();
+  if (startColumn === 0 && /^(اسم السيارة|اسم السياره|رقم الشاحنة)/.test(rows[0]?.[0] || "")) rows.shift();
+  if (rows.some((row) => row.length > DIESEL_PASTE_COLUMNS.length - startColumn)) throw new Error("عدد الأعمدة المنسوخة يتجاوز الأعمدة المتاحة في جدول الديزل");
+  if (rows.length > 1000) throw new Error("يمكن لصق حتى 1000 صف في المرة الواحدة");
+  return rows;
 }
