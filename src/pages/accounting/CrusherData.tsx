@@ -5,7 +5,7 @@ import { useCrusherProgram } from "@/lib/crusherProgram";
 import { listSammanLookup, addSammanLookup, deleteSammanLookup } from "@/lib/sammanData";
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { ArrowRight, Building2, Contact, Hash, Plus, Trash2, Truck, Users, FileText, ChevronRight, ChevronLeft, Search, X } from "lucide-react";
+import { ArrowRight, Building2, Contact, Hash, Plus, Trash2, Truck, Users, FileText, ChevronRight, ChevronLeft, Search, X, Coins } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -76,6 +76,17 @@ export default function CrusherData({ embeddedClients = false }: { embeddedClien
         </div>) : (<div className="container mx-auto px-4 py-3"><AccountingPageHeader title={<>بيانات {prog.name}</>} titleClassName="text-lg font-bold" description={<p className="text-xs text-muted-foreground">{tabsHint}</p>} /></div>)}
       </header>}
       <main className="container mx-auto px-4 py-6 max-w-4xl space-y-4">
+        {cfg.k === "client" && (
+          <Button asChild variant="outline" className="h-auto w-full justify-start gap-3 p-4 text-right">
+            <Link to="/loads/company-material-prices">
+              <Coins className="h-6 w-6 shrink-0 text-primary" />
+              <span>
+                <span className="block font-bold">أسعار المواد للعملاء</span>
+                <span className="mt-1 block text-xs font-normal text-muted-foreground">إدارة سعر تكلفة الطن وسعر بيع الطن لكل عميل</span>
+              </span>
+            </Link>
+          </Button>
+        )}
         {!embeddedClients && !isSamman && <div className="space-y-2">
           <div className="flex flex-wrap gap-2">
             {KINDS.map((x) => (

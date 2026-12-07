@@ -389,11 +389,6 @@ const PremiumLoadsReport = () => {
               <p className="text-muted-foreground mt-1 text-sm">Premium Loads Detailed Report</p>
             </div>
             <div className="mr-auto flex gap-2">
-              <Button variant="outline" asChild className="gap-2">
-                <Link to="/loads/company-material-prices">
-                  <Settings2 className="h-4 w-4" /> أسعار المواد لكل عميل
-                </Link>
-              </Button>
               <Button variant="outline" onClick={() => setDistancesOpen(true)} className="gap-2">
                 <Settings2 className="h-4 w-4" /> إعدادات المسافات
               </Button>

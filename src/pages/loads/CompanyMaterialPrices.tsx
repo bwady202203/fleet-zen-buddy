@@ -143,7 +143,7 @@ const CompanyMaterialPrices = () => {
       <header className="border-b bg-card">
         <div className="container mx-auto px-4 py-6">
           <div className="flex items-center gap-4">
-            <Link to="/loads/premium-report" className="hover:text-primary transition-colors">
+            <Link to="/?tab=clients" className="hover:text-primary transition-colors" aria-label="الرجوع إلى العملاء">
               <ArrowRight className="h-6 w-6" />
             </Link>
             <div>
