@@ -7,7 +7,7 @@ import { findSammanMaterialPrice } from "@/lib/sammanClientPrices";
 import { calculateSammanInvoice } from "@/lib/sammanPricing";
 import SammanInvoicePreview from "@/components/samman/SammanInvoice";
 import { canSaveSammanShipment, isSammanSerialAvailable } from "@/lib/sammanRegistration";
-import { clientDieselDestination } from "@/lib/sammanDiesel";
+import { clientDieselDestination, vehicleOptionLabel } from "@/lib/sammanDiesel";
 import { readAllSammanRows } from "@/lib/sammanClientPrices";
 import { listSammanLookup, saveSammanShipment, getSammanDriverBySerial } from "@/lib/sammanData";
 import { useEffect, useMemo, useState } from "react";
@@ -70,7 +70,7 @@ export default function CrusherPro() {
   const [orgId, setOrgId] = useState<string | null>(null);
   const [drivers, setDrivers] = useState<string[]>([]);
   const [suppliers, setSuppliers] = useState<string[]>([]);
-  const [dieselVehicles, setDieselVehicles] = useState<string[]>([]);
+  const [dieselVehicles, setDieselVehicles] = useState<{ vehicle_name: string; vehicle_type: string | null }[]>([]);
   const [clients, setClients] = useState<string[]>([]);
   const [clientIds, setClientIds] = useState<Record<string, string>>({});
   const [clientDestinations, setClientDestinations] = useState<Record<string, string>>({});
@@ -95,8 +95,8 @@ export default function CrusherPro() {
     setDieselVehicles([]);
     if (prog.key !== "samman" || !currentOrganizationId) return;
     let active = true;
-    readAllSammanRows("samman_vehicle_diesel_settings", currentOrganizationId, "vehicle_name,id")
-      .then((rows) => { if (active) setDieselVehicles(rows.map((row) => row.vehicle_name)); })
+    readAllSammanRows("samman_vehicle_diesel_settings", currentOrganizationId, "vehicle_name,vehicle_type,id")
+      .then((rows) => { if (active) setDieselVehicles(rows.map((row) => ({ vehicle_name: row.vehicle_name, vehicle_type: row.vehicle_type }))); })
       .catch((error) => { if (active) toast.error(error.message); });
     return () => { active = false; };
   }, [prog.key, currentOrganizationId, refresh]);
@@ -292,8 +292,9 @@ export default function CrusherPro() {
             </F>
             <F label="رقم الشاحنة | Shipment Number">
               <Input className={inp} value={f.shipment} onChange={set("shipment")} list={prog.key === "samman" ? "samman-diesel-vehicles" : undefined} />
-              {prog.key === "samman" && <datalist id="samman-diesel-vehicles">{dieselVehicles.map((name) => <option key={name} value={name} />)}</datalist>}
+              {prog.key === "samman" && <datalist id="samman-diesel-vehicles">{dieselVehicles.map((v) => <option key={v.vehicle_name} value={v.vehicle_name} label={vehicleOptionLabel(v)} />)}</datalist>}
             </F>
+            {prog.key === "samman" && <F label="نوع السيارة"><Input aria-label="نوع السيارة" className={inp} readOnly value={dieselVehicles.find((v) => v.vehicle_name === f.shipment.trim())?.vehicle_type || "غير محدد"} /></F>}
             {prog.key === "samman" && <F label="موقع الوصول"><Input aria-label="موقع الوصول" className={inp} readOnly value={clientDieselDestination(f.client, clientDestinations)} /></F>}
             <F label="اسم المورد | Supplier Name">
               <select className={sel} value={f.supplier} onChange={set("supplier")}>

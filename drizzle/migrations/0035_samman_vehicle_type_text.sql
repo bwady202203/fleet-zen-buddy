@@ -1,0 +1,2 @@
+ALTER TABLE public.samman_vehicle_diesel_settings ADD COLUMN vehicle_type text CHECK (vehicle_type IS NULL OR length(vehicle_type) <= 150);
+COMMENT ON COLUMN public.samman_vehicle_diesel_settings.other_amount IS 'DEPRECATED: replaced by the text column vehicle_type';

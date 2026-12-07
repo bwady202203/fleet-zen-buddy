@@ -11,8 +11,8 @@ import { readAllSammanRows } from "@/lib/sammanClientPrices";
 import { DIESEL_CITIES, DIESEL_PASTE_COLUMNS, dieselSettingSchema, parseDieselExcelPaste } from "@/lib/sammanDiesel";
 import { toast } from "sonner";
 
-type Draft = { key: string; id?: string; vehicle_name: string; other_amount: string; dammam_amount: string; jubail_amount: string; riyadh_amount: string };
-const blank = (): Draft => ({ key: crypto.randomUUID(), vehicle_name: "", other_amount: "", dammam_amount: "", jubail_amount: "", riyadh_amount: "" });
+type Draft = { key: string; id?: string; vehicle_name: string; vehicle_type: string; dammam_amount: string; jubail_amount: string; riyadh_amount: string };
+const blank = (): Draft => ({ key: crypto.randomUUID(), vehicle_name: "", vehicle_type: "", dammam_amount: "", jubail_amount: "", riyadh_amount: "" });
 export default function SammanDieselSettings() {
   const { currentOrganizationId } = useAuth();
   const [rows, setRows] = useState<Draft[]>([]);
@@ -27,7 +27,7 @@ export default function SammanDieselSettings() {
     if (!currentOrganizationId) { setLoading(false); return; }
     let active = true;
     readAllSammanRows("samman_vehicle_diesel_settings", currentOrganizationId, "*")
-      .then((data) => { if (active) setRows(data.map((r) => ({ key: r.id, id: r.id, vehicle_name: r.vehicle_name, ...Object.fromEntries(DIESEL_CITIES.map((city) => [city.column, r[city.column] === null ? "" : String(r[city.column])])) })) as Draft[]); })
+      .then((data) => { if (active) setRows(data.map((r) => ({ key: r.id, id: r.id, vehicle_name: r.vehicle_name, vehicle_type: r.vehicle_type || "", ...Object.fromEntries(DIESEL_CITIES.map((city) => [city.column, r[city.column] === null ? "" : String(r[city.column])])) })) as Draft[]); })
       .catch((e) => { if (active) setError(e.message); })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
@@ -45,9 +45,9 @@ export default function SammanDieselSettings() {
         : supabase.from("samman_vehicle_diesel_settings").insert(payload);
       const { data, error } = await query.select("*").single();
       if (error) throw error;
-      setRows((list) => list.map((r) => r.key === row.key ? { ...r, id: data.id, vehicle_name: data.vehicle_name } : r));
-      toast.success("تم حفظ إعدادات ديزل السيارة");
-    } catch (e: any) { toast.error(e.code === "23505" ? "هذه السيارة مسجلة بالفعل في إعدادات الديزل" : e.message); }
+      setRows((list) => list.map((r) => r.key === row.key ? { ...r, id: data.id, vehicle_name: data.vehicle_name, vehicle_type: data.vehicle_type || "" } : r));
+      toast.success("تم حفظ بيانات السيارة");
+    } catch (e: any) { toast.error(e.code === "23505" ? "هذه السيارة مسجلة بالفعل في جدول السيارات" : e.message); }
     finally { setBusy(null); }
   };
   const remove = async (row: Draft) => {
@@ -59,11 +59,11 @@ export default function SammanDieselSettings() {
         if (error) throw error;
       }
       setRows((list) => list.filter((r) => r.key !== row.key));
-      toast.success("تم حذف إعدادات السيارة");
+      toast.success("تم حذف السيارة");
     } catch (e: any) { toast.error(e.message); }
     finally { setBusy(null); }
   };
-  const filtered = rows.filter((r) => !r.id || r.vehicle_name.toLocaleLowerCase("ar").includes(search.trim().toLocaleLowerCase("ar")));
+  const filtered = rows.filter((r) => !r.id || `${r.vehicle_name} ${r.vehicle_type}`.toLocaleLowerCase("ar").includes(search.trim().toLocaleLowerCase("ar")));
   const paste = (text: string, key?: string, column = 0) => {
     if (loading || busy || error || !currentOrganizationId) return;
     try {
@@ -97,17 +97,18 @@ export default function SammanDieselSettings() {
     catch { toast.error("تعذر قراءة الحافظة؛ الصق البيانات مباشرة داخل أول خلية مطلوبة في الجدول"); }
   };
   return <div className="samman-theme samman-page min-h-screen" dir="rtl"><SammanNavigation />
-    <header className="border-b bg-card"><div className="container mx-auto flex items-center gap-3 px-4 py-3"><SammanReturnLink /><Fuel className="h-6 w-6 text-primary" /><h1 className="text-lg font-bold">إعدادات ديزل السيارات</h1></div></header>
+    <header className="border-b bg-card"><div className="container mx-auto flex items-center gap-3 px-4 py-3"><SammanReturnLink /><Fuel className="h-6 w-6 text-primary" /><h1 className="text-lg font-bold">جدول السيارات وإعدادات الديزل</h1></div></header>
     <main className="container mx-auto max-w-6xl space-y-5 px-4 py-6">
-      <div className="flex flex-wrap items-center gap-3"><div className="relative min-w-0 flex-1"><Search className="absolute right-3 top-3 h-4 w-4 text-muted-foreground" /><Input type="search" aria-label="البحث عن سيارة" placeholder="اسم السيارة أو رقمها" className="pr-9" value={search} onChange={(e) => setSearch(e.target.value)} /></div>
+      <div className="flex flex-wrap items-center gap-3"><div className="relative min-w-0 flex-1"><Search className="absolute right-3 top-3 h-4 w-4 text-muted-foreground" /><Input type="search" aria-label="البحث عن سيارة" placeholder="رقم السيارة أو نوعها" className="pr-9" value={search} onChange={(e) => setSearch(e.target.value)} /></div>
         <Button variant="outline" disabled={loading || !!busy || !currentOrganizationId || !!error} onClick={pasteClipboard} className="gap-2"><ClipboardPaste className="h-4 w-4" />لصق Excel</Button>
         <Button disabled={loading || !!busy || !currentOrganizationId || !!error} onClick={() => { setSearch(""); setRows((list) => [...list, blank()]); }} className="gap-2"><Plus className="h-4 w-4" />إضافة سيارة</Button></div>
       {loading ? <p role="status">جارٍ تحميل إعدادات الديزل…</p> : error ? <div role="alert" className="space-y-3 text-destructive"><p>{error}</p><Button variant="outline" onClick={() => setRefresh((v) => v + 1)}>إعادة المحاولة</Button></div> :
-        <div className="overflow-x-auto border border-border rounded-md"><table className="w-full min-w-[820px] text-sm"><thead className="bg-secondary text-secondary-foreground"><tr><th className="p-3 text-right">اسم السيارة / رقم الشاحنة</th>{DIESEL_CITIES.map((city) => <th key={city.value} className="p-3 text-center">{city.label} (ر.س)</th>)}<th className="p-3">الإجراءات</th></tr></thead><tbody>
-          {filtered.map((row) => <tr key={row.key} className="border-t border-border"><td className="p-2"><Input aria-label="اسم السيارة" className="min-w-[180px]" value={row.vehicle_name} disabled={!!busy} onChange={(e) => update(row.key, "vehicle_name", e.target.value)} onPaste={(e) => pasteCells(e, row, 0)} /></td>
-            {DIESEL_CITIES.map((city, index) => <td className="p-2" key={city.value}><Input aria-label={`ديزل ${city.label} ${row.vehicle_name}`} type="text" inputMode="decimal" className="min-w-[110px] text-center" placeholder="غير محدد" value={row[city.column]} disabled={!!busy} onChange={(e) => update(row.key, city.column, e.target.value)} onPaste={(e) => pasteCells(e, row, index + 1)} /></td>)}
-            <td className="p-2"><div className="flex justify-center gap-2"><Button size="icon" title="حفظ السيارة" aria-label={`حفظ ${row.vehicle_name || "السيارة"}`} disabled={!!busy} onClick={() => save(row)}><Save className="h-4 w-4" /></Button><Button variant="outline" size="icon" title="حذف السيارة" aria-label={`حذف ${row.vehicle_name || "السيارة"}`} disabled={!!busy} onClick={() => row.id ? requestDelete(() => remove(row), { description: "حذف إعدادات الديزل لهذه السيارة لا يغيّر قيمة الديزل في الفواتير المحفوظة." }) : setRows((list) => list.filter((r) => r.key !== row.key))}><Trash2 className="h-4 w-4 text-destructive" /></Button></div></td></tr>)}
-          {!filtered.length && <tr><td colSpan={6} className="p-8 text-center text-muted-foreground">{search ? "لا توجد سيارات مطابقة" : "لا توجد إعدادات ديزل مسجلة"}</td></tr>}
+        <div className="overflow-x-auto border border-border rounded-md"><table className="w-full min-w-[820px] text-sm"><thead className="bg-secondary text-secondary-foreground"><tr><th className="p-3 text-right">رقم السيارة</th><th className="p-3 text-right">نوع السيارة</th>{DIESEL_CITIES.map((city) => <th key={city.value} className="p-3 text-center">{city.label} (ر.س)</th>)}<th className="p-3">الإجراءات</th></tr></thead><tbody>
+          {filtered.map((row) => <tr key={row.key} className="border-t border-border"><td className="p-2"><Input aria-label="رقم السيارة" className="min-w-[180px]" value={row.vehicle_name} disabled={!!busy} onChange={(e) => update(row.key, "vehicle_name", e.target.value)} onPaste={(e) => pasteCells(e, row, 0)} /></td>
+            <td className="p-2"><Input aria-label={`نوع السيارة ${row.vehicle_name}`} type="text" className="min-w-[160px]" placeholder="مثال: تريلا" maxLength={150} value={row.vehicle_type} disabled={!!busy} onChange={(e) => update(row.key, "vehicle_type", e.target.value)} onPaste={(e) => pasteCells(e, row, 1)} /></td>
+            {DIESEL_CITIES.map((city, index) => <td className="p-2" key={city.value}><Input aria-label={`ديزل ${city.label} ${row.vehicle_name}`} type="text" inputMode="decimal" className="min-w-[110px] text-center" placeholder="غير محدد" value={row[city.column]} disabled={!!busy} onChange={(e) => update(row.key, city.column, e.target.value)} onPaste={(e) => pasteCells(e, row, index + 2)} /></td>)}
+            <td className="p-2"><div className="flex justify-center gap-2"><Button size="icon" title="حفظ السيارة" aria-label={`حفظ ${row.vehicle_name || "السيارة"}`} disabled={!!busy} onClick={() => save(row)}><Save className="h-4 w-4" /></Button><Button variant="outline" size="icon" title="حذف السيارة" aria-label={`حذف ${row.vehicle_name || "السيارة"}`} disabled={!!busy} onClick={() => row.id ? requestDelete(() => remove(row), { description: "حذف هذه السيارة من الجدول لا يغيّر قيمة الديزل في الفواتير المحفوظة." }) : setRows((list) => list.filter((r) => r.key !== row.key))}><Trash2 className="h-4 w-4 text-destructive" /></Button></div></td></tr>)}
+          {!filtered.length && <tr><td colSpan={6} className="p-8 text-center text-muted-foreground">{search ? "لا توجد سيارات مطابقة" : "لا توجد سيارات مسجلة"}</td></tr>}
         </tbody></table></div>}
     </main><DeleteDialog /></div>;
 }

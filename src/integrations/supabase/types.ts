@@ -4358,6 +4358,7 @@ export type Database = {
           other_amount: number | null
           riyadh_amount: number | null
           vehicle_name: string
+          vehicle_type: string | null
         }
         ComputedFields: never
         Insert: {
@@ -4369,6 +4370,7 @@ export type Database = {
           other_amount?: number | null
           riyadh_amount?: number | null
           vehicle_name: string
+          vehicle_type?: string | null
         }
         Update: {
           created_at?: string
@@ -4379,6 +4381,7 @@ export type Database = {
           other_amount?: number | null
           riyadh_amount?: number | null
           vehicle_name?: string
+          vehicle_type?: string | null
         }
         Relationships: [
           {
