@@ -326,12 +326,6 @@ export default function CrusherPro() {
         </Section>
         </fieldset>
 
-        {prog.key === "samman" && <div className="flex flex-wrap justify-between gap-4 border-y py-4 text-sm font-semibold">
-          <span>كمية الأطنان: {net >= 0 ? (net / 1000).toLocaleString("ar-SA", { maximumFractionDigits: 6 }) : "—"}</span>
-          <span>سعر الطن: {loadingPrice ? "جارٍ جلب السعر…" : price !== null && priceKey === selectedPriceKey ? `${price.toLocaleString("ar-SA")} ر.س` : "غير مسجل للعميل والمادة"}</span>
-          <span className="text-primary">قيمة الشحنة: {pricedInvoice?.amount.toLocaleString("ar-SA", { minimumFractionDigits: 2 }) ?? "—"} ر.س</span>
-          {clientIds[f.client] && <Link className="text-primary underline" to={`/samman/clients/${clientIds[f.client]}`}>أسعار مواد العميل</Link>}
-        </div>}
 
         <div className="shipment-panel p-4">
           <div className="flex items-center justify-between gap-3 flex-wrap">
