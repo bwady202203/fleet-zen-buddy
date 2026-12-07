@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { ArrowRight, Contact, Save, Package } from "lucide-react";
+import { ArrowRight, Contact, Save, Package, Plus, Trash2 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -12,10 +12,12 @@ import SammanReturnLink from "@/components/samman/SammanReturnLink";
 import { clientMaterialPriceSchema, readAllSammanRows } from "@/lib/sammanClientPrices";
 import { toast } from "sonner";
 import { DIESEL_CITIES } from "@/lib/sammanDiesel";
+import { useDeleteConfirmation } from "@/components/DeleteConfirmationDialog";
 
 export default function SammanClient() {
   const { clientId } = useParams();
   const { currentOrganizationId } = useAuth();
+  const { requestDelete, DeleteDialog } = useDeleteConfirmation();
   const [client, setClient] = useState<any>(null);
   const [materials, setMaterials] = useState<any[]>([]);
   const [prices, setPrices] = useState<Record<string, string>>({});
@@ -24,8 +26,9 @@ export default function SammanClient() {
   const [loading, setLoading] = useState(true);
   const [name, setName] = useState(""); const [phone, setPhone] = useState(""); const [address, setAddress] = useState("");
   const [dieselCity, setDieselCity] = useState("");
+  const [selectedMaterialId, setSelectedMaterialId] = useState("");
   useEffect(() => {
-    setClient(null); setPrices({}); setSavedPrices({}); setLoading(true);
+    setClient(null); setPrices({}); setSavedPrices({}); setSelectedMaterialId(""); setLoading(true);
     if (!clientId || !currentOrganizationId) return;
     let active = true;
     Promise.all([
@@ -56,6 +59,27 @@ export default function SammanClient() {
     else { setSavedPrices((p) => ({ ...p, [materialId]: String(parsed.data) })); toast.success("تم حفظ سعر المادة للعميل"); }
     setSaving(null);
   };
+  const addMaterial = () => {
+    if (!selectedMaterialId) return;
+    setPrices((current) => ({ ...current, [selectedMaterialId]: current[selectedMaterialId] ?? "" }));
+    setSelectedMaterialId("");
+  };
+  const deleteMaterial = (material: any) => requestDelete(async () => {
+    if (!clientId || !currentOrganizationId || client?.organization_id !== currentOrganizationId) return;
+    setSaving(material.id);
+    const { error } = await (supabase as any).from("samman_client_material_prices").delete()
+      .eq("organization_id", currentOrganizationId).eq("client_id", clientId).eq("material_type_id", material.id);
+    if (error) toast.error(error.message);
+    else {
+      setPrices((current) => { const next = { ...current }; delete next[material.id]; return next; });
+      setSavedPrices((current) => { const next = { ...current }; delete next[material.id]; return next; });
+      toast.success("تم حذف المادة من العميل");
+    }
+    setSaving(null);
+  }, {
+    title: "حذف المادة من العميل",
+    description: `سيتم حذف «${material.name}» وسعرها من هذا العميل فقط، دون حذفها من بقية العملاء أو تغيير الفواتير القديمة.`,
+  });
   const saveClient = async () => {
     if (!clientId || !currentOrganizationId || !name.trim()) return;
     setSaving("client");
@@ -64,6 +88,8 @@ export default function SammanClient() {
     if (error) toast.error(error.message); else { setClient(data); toast.success("تم حفظ بيانات العميل"); }
     setSaving(null);
   };
+  const clientMaterials = materials.filter((material) => prices[material.id] !== undefined);
+  const availableMaterials = materials.filter((material) => prices[material.id] === undefined);
   return <div className="samman-theme samman-page min-h-screen" dir="rtl"><SammanNavigation />
     <header className="border-b bg-card"><div className="container mx-auto flex items-center gap-3 px-4 py-3"><SammanReturnLink />
       <Contact className="h-6 w-6 text-primary" /><h1 className="text-lg font-bold">{client?.name || "بيانات العميل"}</h1></div></header>
@@ -78,14 +104,27 @@ export default function SammanClient() {
             <div className="space-y-2"><Label htmlFor="client-diesel-city">موقع الوصول — مدينة الديزل</Label><select id="client-diesel-city" className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm" value={dieselCity} onChange={(e) => setDieselCity(e.target.value)}><option value="">غير محدد</option>{DIESEL_CITIES.map((city) => <option key={city.value} value={city.value}>{city.label}</option>)}</select></div>
             <Button disabled={!!saving} onClick={saveClient}><Save className="ml-2 h-4 w-4" />حفظ بيانات العميل</Button>
           </TabsContent>
-          <TabsContent value="materials" className="space-y-3"><h2 className="font-bold">أسعار المواد — {client.name}</h2>
-            {!materials.length && <p className="py-6 text-muted-foreground">لا توجد مواد مسجلة</p>}
-            {materials.map((material) => <div key={material.id} className="grid grid-cols-1 items-center gap-3 border-b py-3 sm:grid-cols-[1fr_180px_auto]">
-              <div><h3 className="font-semibold">{material.name}</h3><span className="text-xs text-muted-foreground">{savedPrices[material.id] === undefined ? "غير مسعّرة" : `السعر المحفوظ: ${savedPrices[material.id]} ر.س / طن`}</span></div>
+          <TabsContent value="materials" className="space-y-4"><h2 className="font-bold">مواد العميل — {client.name}</h2>
+            <section className="space-y-3 rounded-xl border bg-card p-4" aria-labelledby="add-client-material">
+              <h3 id="add-client-material" className="font-semibold text-primary">إضافة مادة للعميل</h3>
+              <div className="grid gap-2 sm:grid-cols-[1fr_auto]">
+                <select aria-label="اختر مادة لإضافتها" className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm" value={selectedMaterialId} onChange={(event) => setSelectedMaterialId(event.target.value)}>
+                  <option value="">اختر المادة</option>
+                  {availableMaterials.map((material) => <option key={material.id} value={material.id}>{material.name}</option>)}
+                </select>
+                <Button disabled={!selectedMaterialId || !!saving} onClick={addMaterial}><Plus className="ml-2 h-4 w-4" />إضافة المادة</Button>
+              </div>
+              {!availableMaterials.length && <p className="text-sm text-muted-foreground">كل المواد المسجلة مضافة لهذا العميل.</p>}
+            </section>
+            {!clientMaterials.length && <p className="py-6 text-center text-muted-foreground">لا توجد مواد مضافة لهذا العميل</p>}
+            {clientMaterials.map((material) => <div key={material.id} className="grid grid-cols-1 items-center gap-3 border-b py-3 sm:grid-cols-[1fr_180px_auto_auto]">
+              <div><h3 className="font-semibold">{material.name}</h3><span className="text-xs text-muted-foreground">{savedPrices[material.id] === undefined ? "أدخل السعر ثم احفظ المادة" : `السعر المحفوظ: ${savedPrices[material.id]} ر.س / طن`}</span></div>
               <Input aria-label={`سعر ${material.name}`} inputMode="decimal" value={prices[material.id] ?? ""} placeholder="سعر الطن (ر.س)" onChange={(e) => setPrices((p) => ({ ...p, [material.id]: e.target.value }))} />
               <Button aria-label={`حفظ سعر ${material.name}`} disabled={!!saving} onClick={() => savePrice(material.id)} className="gap-2"><Save className="h-4 w-4" />{saving === material.id ? "جارٍ الحفظ…" : "حفظ السعر"}</Button>
+              <Button variant="outline" size="icon" aria-label={`حذف ${material.name} من العميل`} title="حذف المادة من العميل" disabled={!!saving} onClick={() => deleteMaterial(material)}><Trash2 className="h-4 w-4 text-destructive" /></Button>
             </div>)}
           </TabsContent>
         </Tabs>}
+      <DeleteDialog />
     </main></div>;
 }
