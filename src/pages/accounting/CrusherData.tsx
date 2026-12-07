@@ -4,7 +4,7 @@ import { useCrusherProgram } from "@/lib/crusherProgram";
 import { listSammanLookup, addSammanLookup, deleteSammanLookup } from "@/lib/sammanData";
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { ArrowRight, Building2, Hash, Plus, Trash2, Truck, Users } from "lucide-react";
+import { ArrowRight, Building2, Contact, Hash, Plus, Trash2, Truck, Users } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -17,11 +17,16 @@ const KINDS = [
   { k: "supplier", t: "الموردين", icon: Truck, name: "اسم المورد", extra: "رقم الجوال" },
 ] as const;
 
+/** Clients live in their own table and are shown on a second tab row (Samman program only). */
+const CLIENT_KIND = { k: "client", t: "العملاء", icon: Contact, name: "اسم العميل", extra: "الهاتف" } as const;
+
 export default function CrusherData() {
   const prog = useCrusherProgram();
   const [sp, setSp] = useSearchParams();
   const kind = sp.get("tab") || "driver";
-  const cfg = KINDS.find((x) => x.k === kind) || KINDS[0];
+  const allKinds = prog.key === "samman" ? [...KINDS, CLIENT_KIND] : KINDS;
+  const cfg = allKinds.find((x) => x.k === kind) || KINDS[0];
+  const tabsHint = prog.key === "samman" ? "السائقين • السريال • الشركات • الموردين • العملاء" : "السائقين • السريال • الشركات • الموردين";
   const [orgId, setOrgId] = useState<string | null>(null);
   const [rows, setRows] = useState<any[]>([]);
   const [name, setName] = useState(""); const [extra, setExtra] = useState("");
@@ -56,13 +61,20 @@ export default function CrusherData() {
       <header className="border-b bg-card">
         {prog.key === "samman" ? (<div className="container mx-auto px-4 py-3 flex items-center gap-3">
           <Link to={prog.base} className="hover:text-primary"><ArrowRight className="h-6 w-6" /></Link>
-          <div><h1 className="text-lg font-bold">بيانات {prog.name}</h1><p className="text-xs text-muted-foreground">السائقين • السريال • الشركات • الموردين</p></div>
-        </div>) : (<div className="container mx-auto px-4 py-3"><AccountingPageHeader title={<>بيانات {prog.name}</>} titleClassName="text-lg font-bold" description={<p className="text-xs text-muted-foreground">السائقين • السريال • الشركات • الموردين</p>} /></div>)}
+          <div><h1 className="text-lg font-bold">بيانات {prog.name}</h1><p className="text-xs text-muted-foreground">{tabsHint}</p></div>
+        </div>) : (<div className="container mx-auto px-4 py-3"><AccountingPageHeader title={<>بيانات {prog.name}</>} titleClassName="text-lg font-bold" description={<p className="text-xs text-muted-foreground">{tabsHint}</p>} /></div>)}
       </header>
       <main className="container mx-auto px-4 py-6 max-w-4xl space-y-4">
-        <div className="flex flex-wrap gap-2">
-          {KINDS.map((x) => (
-            <Button key={x.k} variant={x.k === cfg.k ? "default" : "outline"} onClick={() => setSp({ tab: x.k })}><x.icon className="h-4 w-4 ml-1" />{x.t}</Button>))}
+        <div className="space-y-2">
+          <div className="flex flex-wrap gap-2">
+            {KINDS.map((x) => (
+              <Button key={x.k} variant={x.k === cfg.k ? "default" : "outline"} onClick={() => setSp({ tab: x.k })}><x.icon className="h-4 w-4 ml-1" />{x.t}</Button>))}
+          </div>
+          {prog.key === "samman" && (
+            <div className="flex flex-wrap gap-2 border-t pt-2">
+              <Button variant={cfg.k === CLIENT_KIND.k ? "default" : "outline"} onClick={() => setSp({ tab: CLIENT_KIND.k })}><CLIENT_KIND.icon className="h-4 w-4 ml-1" />{CLIENT_KIND.t}</Button>
+            </div>
+          )}
         </div>
         <section className="rounded-xl border bg-card p-4 space-y-3">
           <h2 className="font-bold text-primary">إضافة {cfg.t}</h2>
