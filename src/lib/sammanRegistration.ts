@@ -2,6 +2,11 @@
 export function isSammanSerialAvailable(code: string, available: string[]) {
   return /^\d{8}$/.test(code.trim()) && available.includes(code.trim());
 }
+/** A single-use serial leaves the available list once invoiced; a multi-use serial stays. */
+export function serialsAfterInvoice(available: string[], used: string, reusable: string[], issued: string) {
+  const kept = reusable.includes(used.trim()) ? available : available.filter((code) => code !== used.trim());
+  return [...kept, issued];
+}
 export function canSaveSammanShipment(input: {
   organizationId: string | null;
   clientId: string | undefined;

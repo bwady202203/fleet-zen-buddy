@@ -6,7 +6,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { findSammanMaterialPrice } from "@/lib/sammanClientPrices";
 import { calculateSammanInvoice } from "@/lib/sammanPricing";
 import SammanInvoicePreview from "@/components/samman/SammanInvoice";
-import { canSaveSammanShipment, isSammanSerialAvailable } from "@/lib/sammanRegistration";
+import { canSaveSammanShipment, isSammanSerialAvailable, serialsAfterInvoice } from "@/lib/sammanRegistration";
 import { clientDieselDestination, vehicleOptionLabel } from "@/lib/sammanDiesel";
 import { readAllSammanRows } from "@/lib/sammanClientPrices";
 import { listSammanLookup, saveSammanShipment, getSammanDriverBySerial } from "@/lib/sammanData";
@@ -79,6 +79,7 @@ export default function CrusherPro() {
   const [loadingPrice, setLoadingPrice] = useState(false);
   const [priceKey, setPriceKey] = useState("");
   const [serials, setSerials] = useState<string[]>([]);
+  const [reusableSerials, setReusableSerials] = useState<string[]>([]);
   const [materials, setMaterials] = useState<string[]>(() => JSON.parse(localStorage.getItem(MAT_KEY) || '["بحص","رمل","كسارة"]'));
   const [saving, setSaving] = useState(false);
   const [refresh, setRefresh] = useState(0);
@@ -116,7 +117,7 @@ export default function CrusherPro() {
         setClientIds(Object.fromEntries(c.map((row) => [row.name, row.id])));
         setClientDestinations(Object.fromEntries(c.map((row) => [row.name, row.raw.diesel_city || ""])));
         setMaterialIds(Object.fromEntries(m.map((row) => [row.name, row.id])));
-        setSerials(names(sr.filter((x) => x.raw.status === "available"))); if (m.length) setMaterials(names(m));
+        setSerials(names(sr.filter((x) => x.raw.status === "available"))); setReusableSerials(names(sr.filter((x) => x.raw.status === "available" && x.raw.reusable))); if (m.length) setMaterials(names(m));
         return;
       }
       const [d, s, c] = await Promise.all([
@@ -198,7 +199,7 @@ export default function CrusherPro() {
       if (prog.key === "samman") { const { data: u } = await supabase.auth.getUser(); data = await saveSammanShipment(orgId, u.user?.id ?? null, payload); }
       else { const r = await (supabase as any).from("crusher_shipments").insert(payload).select("serial_number").single(); if (r.error) throw r.error; data = r.data; }
       toast.success(`تم حفظ الشحنة — السريال الجديد: ${data.serial_number}`);
-      if (prog.key === "samman") { setSavedInvoice(data); setSerials(list => [...list.filter(code => code !== f.prevSerial.trim()), data.serial_number]); }
+      if (prog.key === "samman") { setSavedInvoice(data); setSerials(list => serialsAfterInvoice(list, f.prevSerial, reusableSerials, data.serial_number)); }
       setSavedSerial({ serial: data.serial_number, prev: f.prevSerial.trim(), inv: data.invoice_number || f.invNo.trim() });
       setF({ ...empty, entryDate: today(), entryTime: nowTime(), prevSerial: "" }); setFile(null); setRefresh((x) => x + 1);
     } catch (e: any) { toast.error(e.message || "تعذر الحفظ"); }
@@ -236,7 +237,7 @@ export default function CrusherPro() {
         {prog.key === "samman" && <Section title="رقم السريال" icon={Hash} tone="blue">
           <F label="رقم السريال المتاح" required><Input aria-label="رقم السريال المتاح" inputMode="numeric" maxLength={8} className={inp} value={f.prevSerial} onChange={set("prevSerial")} placeholder="8 أرقام" list="samman-available-serials" />
           <datalist id="samman-available-serials">{serials.map(code => <option key={code} value={code} />)}</datalist></F>
-          <p className={serialAvailable ? "text-primary font-bold" : "text-muted-foreground"}>{serialAvailable ? "السريال متاح — تم فتح بيانات الفاتورة" : f.prevSerial ? "السريال غير متاح أو غير صحيح" : "أدخل سريالًا متاحًا"}</p>
+          <p className={serialAvailable ? "text-primary font-bold" : "text-muted-foreground"}>{serialAvailable ? (reusableSerials.includes(f.prevSerial.trim()) ? "سريال متعدد الاستخدام — تم فتح بيانات الفاتورة" : "السريال متاح — تم فتح بيانات الفاتورة") : f.prevSerial ? "السريال غير متاح أو غير صحيح" : "أدخل سريالًا متاحًا"}</p>
         </Section>}
         {prog.key !== "samman" && <Section title="سريال الفاتورة وملف PDF (إجباري)" subtitle="أدخلهما أولًا لتفعيل باقي الحقول" icon={FileText} tone="amber">
           <div className="grid md:grid-cols-2 gap-4">

@@ -59,7 +59,7 @@ export async function listSammanLookup(kind: string, orgId?: string) {
     if (orgId) query = query.eq("organization_id", orgId);
     return query.order("created_at", { ascending: false }).order("id").range(a, b);
   });
-  return rows.map((r) => ({ id: r.id, name: r[k.name], extra: k.extra ? (kind === "serial" ? STATUS[r.status] || r.status : r[k.extra]) : null, raw: r }));
+  return rows.map((r) => ({ id: r.id, name: r[k.name], extra: k.extra ? (kind === "serial" ? (r.reusable && r.status === "available" ? "متاح — متعدد الاستخدام" : STATUS[r.status] || r.status) : r[k.extra]) : null, raw: r }));
 }
 
 export function addSammanLookup(kind: string, orgId: string, name: string, extra: string | null) {

@@ -4079,6 +4079,7 @@ export type Database = {
           created_by: string | null
           id: string
           organization_id: string
+          reusable: boolean
           serial_code: string
           status: string
           used_at: string | null
@@ -4092,6 +4093,7 @@ export type Database = {
           created_by?: string | null
           id?: string
           organization_id: string
+          reusable?: boolean
           serial_code: string
           status?: string
           used_at?: string | null
@@ -4104,6 +4106,7 @@ export type Database = {
           created_by?: string | null
           id?: string
           organization_id?: string
+          reusable?: boolean
           serial_code?: string
           status?: string
           used_at?: string | null

@@ -5,7 +5,7 @@ import { useCrusherProgram } from "@/lib/crusherProgram";
 import { listSammanLookup, addSammanLookup, deleteSammanLookup, generateSammanSerial } from "@/lib/sammanData";
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { ArrowRight, Building2, Contact, Hash, Plus, Trash2, Truck, Users, FileText, ChevronRight, ChevronLeft, Search, X, Coins, Copy, Sparkles } from "lucide-react";
+import { ArrowRight, Building2, Contact, Hash, Plus, Trash2, Truck, Users, FileText, ChevronRight, ChevronLeft, Search, X, Coins, Copy, Sparkles, Repeat } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -46,6 +46,17 @@ export default function CrusherData({ embeddedClients = false }: { embeddedClien
       if (!ok) { toast.error("تعذر النسخ"); return; }
     }
     toast.success(message);
+  };
+  const generateReusable = async () => {
+    if (!orgId || generating || !isSamman) return;
+    setGenerating(true);
+    try {
+      const code = await generateSammanSerial();
+      const { error } = await (supabase as any).from("samman_serial_numbers").insert({ organization_id: orgId, serial_code: code, reusable: true });
+      if (error) throw error;
+      setBatch([code]); toast.success("تم إنشاء سريال متعدد الاستخدام"); load();
+    } catch (e: any) { toast.error(e.message); }
+    finally { setGenerating(false); }
   };
   const generateBatch = async () => {
     if (!orgId || generating) return;
@@ -134,6 +145,7 @@ export default function CrusherData({ embeddedClients = false }: { embeddedClien
             <Button onClick={add}><Plus className="h-4 w-4 ml-1" />إضافة</Button>
           </div>
           {cfg.k === "serial" && <Button variant="outline" disabled={generating || !orgId} onClick={generateBatch} className="gap-2"><Sparkles className="h-4 w-4" />{generating ? "جارٍ الإنشاء…" : "إنشاء 10 أرقام سريال دفعة واحدة"}</Button>}
+          {cfg.k === "serial" && isSamman && <Button variant="outline" disabled={generating || !orgId} onClick={generateReusable} className="gap-2 mr-2"><Repeat className="h-4 w-4" />إنشاء سريال متعدد الاستخدام</Button>}
           {cfg.k === "serial" && batch.length > 0 && <div className="space-y-3 rounded-lg border border-primary/40 bg-secondary/40 p-4" role="group" aria-label="أرقام السريال الجديدة">
             <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="font-bold">أرقام السريال الجديدة ({batch.length})</h3>
               <Button size="sm" onClick={() => copyText(batch.join("\n"), `تم نسخ ${batch.length} أرقام سريال`)} className="gap-2"><Copy className="h-4 w-4" />نسخ الكل</Button></div>
