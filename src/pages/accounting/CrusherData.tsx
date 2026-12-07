@@ -5,7 +5,7 @@ import { useCrusherProgram } from "@/lib/crusherProgram";
 import { listSammanLookup, addSammanLookup, deleteSammanLookup } from "@/lib/sammanData";
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { ArrowRight, Building2, Contact, Hash, Plus, Trash2, Truck, Users, FileText, ChevronRight, ChevronLeft } from "lucide-react";
+import { ArrowRight, Building2, Contact, Hash, Plus, Trash2, Truck, Users, FileText, ChevronRight, ChevronLeft, Search, X } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -33,6 +33,7 @@ export default function CrusherData({ embeddedClients = false }: { embeddedClien
   const [rows, setRows] = useState<any[]>([]);
   const [name, setName] = useState(""); const [extra, setExtra] = useState("");
   const [page, setPage] = useState(0);
+  const [search, setSearch] = useState("");
 
   useEffect(() => { (async () => {
     const { data: u } = await supabase.auth.getUser(); if (!u.user) return;
@@ -43,7 +44,7 @@ export default function CrusherData({ embeddedClients = false }: { embeddedClien
     const { data } = await (supabase as any).from("crusher_lookups").select("*").eq("kind", cfg.k).eq("program", prog.key).order("created_at", { ascending: false });
     setRows(data || []);
   };
-  useEffect(() => { load(); setName(""); setExtra(""); setPage(0); }, [cfg.k, prog.key]);
+  useEffect(() => { load(); setName(""); setExtra(""); setPage(0); setSearch(""); }, [cfg.k, prog.key]);
 
   const add = async () => {
     const n = name.trim(); if (!n || !orgId) return;
@@ -58,7 +59,10 @@ export default function CrusherData({ embeddedClients = false }: { embeddedClien
     if (error) toast.error(error.message); else load();
   };
 
-  const pageCount = Math.max(1, Math.ceil(rows.length / 9));
+  const normalizeSearch = (value: unknown) => String(value ?? "").trim().replace(/\s+/g, " ").toLocaleLowerCase("ar");
+  const query = normalizeSearch(search);
+  const filteredRows = rows.filter((r) => [r.name, r.extra].some((value) => normalizeSearch(value).includes(query)));
+  const pageCount = Math.max(1, Math.ceil(filteredRows.length / 9));
   const visiblePage = Math.min(page, pageCount - 1);
   const Icon = cfg.icon;
   return (
@@ -86,9 +90,14 @@ export default function CrusherData({ embeddedClients = false }: { embeddedClien
             <Button onClick={add}><Plus className="h-4 w-4 ml-1" />إضافة</Button>
           </div>
         </section>
+        <div className="relative">
+          <Search className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+          <Input type="text" role="searchbox" aria-label={`بحث في ${cfg.t}`} placeholder={`بحث في ${cfg.t}…`} value={search} onChange={(e) => { setSearch(e.target.value); setPage(0); }} className="pr-10 pl-12" />
+          {search && <Button variant="ghost" size="icon" className="absolute left-1 top-1/2 h-8 w-8 -translate-y-1/2" aria-label="مسح البحث" title="مسح البحث" onClick={() => { setSearch(""); setPage(0); }}><X className="h-4 w-4" /></Button>}
+        </div>
         {isSamman ? <>
           <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
-            {rows.slice(visiblePage * 9, (visiblePage + 1) * 9).map((r, i) => (
+            {filteredRows.slice(visiblePage * 9, (visiblePage + 1) * 9).map((r, i) => (
               <article className="samman-record" key={r.id}>
                 <span className="samman-record-icon"><Icon className="h-8 w-8" aria-hidden="true" /></span>
                 <div className="min-w-0 flex-1">
@@ -105,9 +114,9 @@ export default function CrusherData({ embeddedClients = false }: { embeddedClien
               </article>
             ))}
           </div>
-          {!rows.length && <p className="py-8 text-center text-muted-foreground">لا توجد بيانات</p>}
+          {!filteredRows.length && <p className="py-8 text-center text-muted-foreground">{query ? "لا توجد نتائج مطابقة للبحث" : "لا توجد بيانات"}</p>}
           <footer className="samman-footer border-t pt-4">
-            <span className="flex items-center gap-2 rounded-lg bg-secondary px-3 py-2 text-sm font-bold text-primary"><FileText className="h-4 w-4" />إجمالي السجلات: {rows.length}</span>
+            <span className="flex items-center gap-2 rounded-lg bg-secondary px-3 py-2 text-sm font-bold text-primary"><FileText className="h-4 w-4" />{query ? `نتائج البحث: ${filteredRows.length} من ${rows.length}` : `إجمالي السجلات: ${rows.length}`}</span>
             {pageCount > 1 && <div className="flex items-center gap-2" aria-label="صفحات البيانات">
               <Button variant="outline" size="icon" disabled={visiblePage === 0} aria-label="الصفحة السابقة" onClick={() => setPage(visiblePage - 1)}><ChevronRight className="h-5 w-5" /></Button>
               <span className="samman-record-index">{visiblePage + 1} / {pageCount}</span>
@@ -118,8 +127,8 @@ export default function CrusherData({ embeddedClients = false }: { embeddedClien
           <table className="w-full text-sm">
             <thead className="bg-primary/10"><tr><th className="p-2 w-12">#</th><th className="p-2 text-right">{cfg.name}</th><th className="p-2 text-right">{cfg.extra}</th><th className="p-2 w-16"></th></tr></thead>
             <tbody>
-              {rows.length === 0 && <tr><td colSpan={4} className="p-6 text-center text-muted-foreground">لا توجد بيانات</td></tr>}
-              {rows.map((r, i) => (
+              {filteredRows.length === 0 && <tr><td colSpan={4} className="p-6 text-center text-muted-foreground">{query ? "لا توجد نتائج مطابقة للبحث" : "لا توجد بيانات"}</td></tr>}
+              {filteredRows.map((r, i) => (
                 <tr key={r.id} className="border-t"><td className="p-2 text-center">{i + 1}</td><td className="p-2 font-semibold">{isSamman && cfg.k === "client" ? <Link className="text-primary underline underline-offset-4" to={`/samman/clients/${r.id}`}>{r.name}</Link> : r.name}</td><td className="p-2">{r.extra || "-"}</td>
                   <td className="p-2 text-center"><button aria-label="حذف" onClick={() => del(r.id)}><Trash2 className="h-4 w-4 text-destructive" /></button></td></tr>))}
             </tbody>
