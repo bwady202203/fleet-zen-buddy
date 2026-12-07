@@ -8,6 +8,7 @@ import {
   Calculator,
   ChevronDown,
   ClipboardList,
+  Contact,
   Factory,
   FileCheck2,
   FileImage,
@@ -108,6 +109,7 @@ export const navigationGroups: NavigationGroup[] = [
       { title: "السريال نمبر", path: "/samman/data?tab=serial" },
       { title: "الشركات", path: "/samman/data?tab=company" },
       { title: "الموردين", path: "/samman/data?tab=supplier" },
+      { title: "العملاء", path: "/samman/data?tab=client", icon: Contact },
     ],
   },
   {

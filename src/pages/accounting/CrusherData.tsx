@@ -20,11 +20,12 @@ const KINDS = [
 /** Clients live in their own table and are shown on a second tab row (Samman program only). */
 const CLIENT_KIND = { k: "client", t: "العملاء", icon: Contact, name: "اسم العميل", extra: "الهاتف" } as const;
 
-export default function CrusherData() {
+export default function CrusherData({ embeddedClients = false }: { embeddedClients?: boolean }) {
   const prog = useCrusherProgram();
   const [sp, setSp] = useSearchParams();
-  const kind = sp.get("tab") || "driver";
-  const allKinds = prog.key === "samman" ? [...KINDS, CLIENT_KIND] : KINDS;
+  const isSamman = embeddedClients || prog.key === "samman";
+  const kind = embeddedClients ? "client" : sp.get("tab") || "driver";
+  const allKinds = isSamman ? [...KINDS, CLIENT_KIND] : KINDS;
   const cfg = allKinds.find((x) => x.k === kind) || KINDS[0];
   const tabsHint = prog.key === "samman" ? "السائقين • السريال • الشركات • الموردين • العملاء" : "السائقين • السريال • الشركات • الموردين";
   const [orgId, setOrgId] = useState<string | null>(null);
@@ -36,7 +37,7 @@ export default function CrusherData() {
     const { data } = await (supabase as any).rpc("get_user_organization", { _user_id: u.user.id }); setOrgId(data);
   })(); }, []);
   const load = async () => {
-    if (prog.key === "samman") { try { setRows(await listSammanLookup(cfg.k)); } catch (e: any) { toast.error(e.message); } return; }
+    if (isSamman) { try { setRows(await listSammanLookup(cfg.k)); } catch (e: any) { toast.error(e.message); } return; }
     const { data } = await (supabase as any).from("crusher_lookups").select("*").eq("kind", cfg.k).eq("program", prog.key).order("created_at", { ascending: false });
     setRows(data || []);
   };
@@ -46,26 +47,26 @@ export default function CrusherData() {
     const n = name.trim(); if (!n || !orgId) return;
     if (cfg.k === "serial" && !/^\d{8}$/.test(n)) { toast.error("السريال يجب أن يكون 8 أرقام"); return; }
     if (rows.some((r) => r.name === n)) { toast.error("موجود مسبقًا"); return; }
-    const { error } = prog.key === "samman" ? await addSammanLookup(cfg.k, orgId, n, extra.trim() || null) : await (supabase as any).from("crusher_lookups").insert({ organization_id: orgId, program: prog.key, kind: cfg.k, name: n, extra: extra.trim() || null });
+    const { error } = isSamman ? await addSammanLookup(cfg.k, orgId, n, extra.trim() || null) : await (supabase as any).from("crusher_lookups").insert({ organization_id: orgId, program: prog.key, kind: cfg.k, name: n, extra: extra.trim() || null });
     if (error) toast.error(error.message); else { toast.success("تمت الإضافة"); setName(""); setExtra(""); load(); }
   };
   const del = async (id: string) => {
     if (!confirm("حذف هذا السجل؟")) return;
-    const { error } = prog.key === "samman" ? await deleteSammanLookup(cfg.k, id) : await (supabase as any).from("crusher_lookups").delete().eq("id", id);
+    const { error } = isSamman ? await deleteSammanLookup(cfg.k, id) : await (supabase as any).from("crusher_lookups").delete().eq("id", id);
     if (error) toast.error(error.message); else load();
   };
 
   return (
-    <div className="min-h-screen bg-background" dir="rtl">
-      {prog.key === "samman" && <SammanNavigation />}
-      <header className="border-b bg-card">
+    <div className={embeddedClients ? "bg-background" : "min-h-screen bg-background"} dir="rtl">
+      {!embeddedClients && prog.key === "samman" && <SammanNavigation />}
+      {!embeddedClients && <header className="border-b bg-card">
         {prog.key === "samman" ? (<div className="container mx-auto px-4 py-3 flex items-center gap-3">
           <Link to={prog.base} className="hover:text-primary"><ArrowRight className="h-6 w-6" /></Link>
           <div><h1 className="text-lg font-bold">بيانات {prog.name}</h1><p className="text-xs text-muted-foreground">{tabsHint}</p></div>
         </div>) : (<div className="container mx-auto px-4 py-3"><AccountingPageHeader title={<>بيانات {prog.name}</>} titleClassName="text-lg font-bold" description={<p className="text-xs text-muted-foreground">{tabsHint}</p>} /></div>)}
-      </header>
+      </header>}
       <main className="container mx-auto px-4 py-6 max-w-4xl space-y-4">
-        <div className="space-y-2">
+        {!embeddedClients && <div className="space-y-2">
           <div className="flex flex-wrap gap-2">
             {KINDS.map((x) => (
               <Button key={x.k} variant={x.k === cfg.k ? "default" : "outline"} onClick={() => setSp({ tab: x.k })}><x.icon className="h-4 w-4 ml-1" />{x.t}</Button>))}
@@ -75,7 +76,7 @@ export default function CrusherData() {
               <Button variant={cfg.k === CLIENT_KIND.k ? "default" : "outline"} onClick={() => setSp({ tab: CLIENT_KIND.k })}><CLIENT_KIND.icon className="h-4 w-4 ml-1" />{CLIENT_KIND.t}</Button>
             </div>
           )}
-        </div>
+        </div>}
         <section className="rounded-xl border bg-card p-4 space-y-3">
           <h2 className="font-bold text-primary">إضافة {cfg.t}</h2>
           <div className="grid md:grid-cols-[1fr_1fr_auto] gap-2">

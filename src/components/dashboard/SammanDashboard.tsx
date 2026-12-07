@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   ClipboardList,
+  Contact,
   Truck,
   Users,
   Hash,
@@ -38,6 +39,7 @@ const dataCards = [
   { title: "السريال نمبر", icon: Hash, path: "/samman/data?tab=serial" },
   { title: "الشركات", icon: Building2, path: "/samman/data?tab=company" },
   { title: "الموردين", icon: PackageOpen, path: "/samman/data?tab=supplier" },
+  { title: "العملاء", icon: Contact, path: "/samman/data?tab=client" },
 ];
 
 const SammanDashboard = () => {

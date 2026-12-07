@@ -1,6 +1,6 @@
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Calculator, Users, Package, Truck, LogOut, Sparkles, Wallet, FileText, DollarSign, TrendingUp, BarChart3, PieChart, Activity, Shield, ShieldCheck, Receipt, Crown, Lock, Hash, Building2, Layers } from "lucide-react";
+import { Calculator, Contact, Users, Package, Truck, LogOut, Sparkles, Wallet, FileText, DollarSign, TrendingUp, BarChart3, PieChart, Activity, Shield, ShieldCheck, Receipt, Crown, Lock, Hash, Building2, Layers } from "lucide-react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { usePermissions } from "@/contexts/PermissionsContext";
@@ -16,6 +16,7 @@ import { lazy, Suspense, useEffect, useState } from "react";
 
 const GroupApp = lazy(() => import("@/pages/accounting/GroupApp"));
 const Notebook = lazy(() => import("@/components/dashboard/Notebook"));
+const CrusherData = lazy(() => import("@/pages/accounting/CrusherData"));
 
 const Dashboard = () => {
   const { signOut, user, userRole } = useAuth();
@@ -165,6 +166,12 @@ const Dashboard = () => {
                 <Layers className="h-4 w-4" />
                 برنامج المجمعة
               </TabsTrigger>
+              <TabsTrigger value="clients" className="gap-2 px-8">
+                <span className="tab-ring" aria-hidden="true" />
+                <TabBurst />
+                <Contact className="h-4 w-4" />
+                العملاء
+              </TabsTrigger>
             </TabsList>
           </div>
 
@@ -238,6 +245,7 @@ const Dashboard = () => {
                 { title: "السريال نمبر", path: "/samman/data?tab=serial" },
                 { title: "الشركات", path: "/samman/data?tab=company" },
                 { title: "الموردين", path: "/samman/data?tab=supplier" },
+                { title: "العملاء", path: "/samman/data?tab=client", icon: Contact },
                 { title: "برنامج كسارة مطور", path: "/accounting/crusher-pro" },
                 { title: "برنامج الكسارة", path: "/accounting/crusher" },
               ].map((item) => (
@@ -245,7 +253,7 @@ const Dashboard = () => {
                   <Card className="h-full transition-all hover:-translate-y-1 hover:border-primary/40 hover:shadow-lg">
                     <CardContent className="flex flex-col items-center gap-3 p-6 text-center">
                       <div className="rounded-xl bg-amber-100 p-3 text-amber-700">
-                        <Truck className="h-7 w-7" />
+                        {item.icon ? <item.icon className="h-7 w-7" /> : <Truck className="h-7 w-7" />}
                       </div>
                       <span className="font-semibold">{item.title}</span>
                     </CardContent>
@@ -258,6 +266,12 @@ const Dashboard = () => {
           <TabsContent value="groupApp" dir="rtl">
             <Suspense fallback={<div className="group-app-workspace bg-muted animate-pulse" />}>
               <GroupApp embedded />
+            </Suspense>
+          </TabsContent>
+
+          <TabsContent value="clients" dir="rtl">
+            <Suspense fallback={<div className="h-56 animate-pulse bg-muted" />}>
+              <CrusherData embeddedClients />
             </Suspense>
           </TabsContent>
 

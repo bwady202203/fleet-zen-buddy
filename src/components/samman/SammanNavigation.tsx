@@ -1,4 +1,4 @@
-import { Building2, ClipboardList, Hash, PackageOpen, Truck, Users } from "lucide-react";
+import { Building2, ClipboardList, Contact, Hash, PackageOpen, Truck, Users } from "lucide-react";
 import { Link, useLocation } from "react-router-dom";
 
 const items = [
@@ -8,6 +8,7 @@ const items = [
   { title: "السريال نمبر", path: "/samman/data?tab=serial", icon: Hash, tab: "serial" },
   { title: "الشركات", path: "/samman/data?tab=company", icon: Building2, tab: "company" },
   { title: "الموردين", path: "/samman/data?tab=supplier", icon: PackageOpen, tab: "supplier" },
+  { title: "العملاء", path: "/samman/data?tab=client", icon: Contact, tab: "client" },
 ];
 
 const SammanNavigation = () => {
