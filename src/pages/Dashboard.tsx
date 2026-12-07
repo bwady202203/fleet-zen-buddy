@@ -1,6 +1,6 @@
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Calculator, ClipboardCheck, CheckCircle2, Contact, Users, Package, Truck, LogOut, Sparkles, Wallet, FileText, DollarSign, TrendingUp, BarChart3, PieChart, Activity, Shield, ShieldCheck, Receipt, Crown, Lock, Hash, Building2, Layers } from "lucide-react";
+import { Calculator, ClipboardCheck, CheckCircle2, Contact, Fuel, Users, Package, Truck, LogOut, Sparkles, Wallet, FileText, DollarSign, TrendingUp, BarChart3, PieChart, Activity, Shield, ShieldCheck, Receipt, Crown, Lock, Hash, Building2, Layers } from "lucide-react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { usePermissions } from "@/contexts/PermissionsContext";
@@ -248,6 +248,7 @@ const Dashboard = () => {
                 { title: "الشركات", path: "/samman/data?tab=company" },
                 { title: "الموردين", path: "/samman/data?tab=supplier" },
                 { title: "العملاء", path: "/samman/data?tab=client", icon: Contact },
+                { title: "إعدادات الديزل", path: "/samman/diesel-settings", icon: Fuel },
                 { title: "برنامج كسارة مطور", path: "/accounting/crusher-pro" },
                 { title: "برنامج الكسارة", path: "/accounting/crusher" },
               ].map((item) => (
