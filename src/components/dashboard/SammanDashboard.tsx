@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   ClipboardList,
+  ClipboardCheck,
+  CheckCircle2,
   Contact,
   Truck,
   Users,
@@ -35,6 +37,8 @@ const bigCards = [
 ];
 
 const dataCards = [
+  { title: "اعتماد شحنة", icon: CheckCircle2, path: "/samman/approval" },
+  { title: "الشحنات المعتمدة", icon: ClipboardCheck, path: "/samman/approved-shipments" },
   { title: "السائقين", icon: Users, path: "/samman/data?tab=driver" },
   { title: "السريال نمبر", icon: Hash, path: "/samman/data?tab=serial" },
   { title: "الشركات", icon: Building2, path: "/samman/data?tab=company" },

@@ -54,6 +54,8 @@ const CrusherApp = lazy(() => import("./pages/accounting/CrusherApp"));
 const CrusherPro = lazy(() => import("./pages/accounting/CrusherPro"));
 const CrusherShipments = lazy(() => import("./pages/accounting/CrusherShipments"));
 const CrusherData = lazy(() => import("./pages/accounting/CrusherData"));
+const SammanApproval = lazy(() => import("./pages/accounting/SammanApproval"));
+const SammanApprovedShipments = lazy(() => import("./pages/accounting/SammanApprovedShipments"));
 const GroupApp = lazy(() => import("./pages/accounting/GroupApp"));
 const SpecialInvoicesApp = lazy(() => import("./pages/accounting/SpecialInvoicesApp"));
 const DataCards = lazy(() => import("./pages/DataCards"));
@@ -224,6 +226,8 @@ const App = () => {
 <Route path="/samman/new" element={<CrusherPro />} />
 <Route path="/samman/shipments" element={<CrusherShipments />} />
 <Route path="/samman/data" element={<CrusherData />} />
+<Route path="/samman/approval" element={<SammanApproval />} />
+<Route path="/samman/approved-shipments" element={<SammanApprovedShipments />} />
                                   <Route path="/accounting/special-invoices" element={<SpecialInvoicesApp />} />
                                   <Route path="/data" element={<DataCards />} />
                                   <Route path="/data-documents" element={<DataDocuments />} />

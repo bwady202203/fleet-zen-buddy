@@ -8,6 +8,8 @@ import {
   Calculator,
   ChevronDown,
   ClipboardList,
+  ClipboardCheck,
+  CheckCircle2,
   Contact,
   Factory,
   FileCheck2,
@@ -104,6 +106,8 @@ export const navigationGroups: NavigationGroup[] = [
     module: "accounting",
     children: [
       { title: "شحنة جديدة", path: "/samman/new" },
+      { title: "اعتماد شحنة", path: "/samman/approval", icon: CheckCircle2 },
+      { title: "الشحنات المعتمدة", path: "/samman/approved-shipments", icon: ClipboardCheck },
       { title: "عرض الشحنات", path: "/samman/shipments" },
       { title: "السائقين", path: "/samman/data?tab=driver" },
       { title: "السريال نمبر", path: "/samman/data?tab=serial" },

@@ -4065,6 +4065,9 @@ export type Database = {
       }
       samman_shipments: {
         Row: {
+          approval_status: string
+          approved_at: string | null
+          approved_by: string | null
           client_id: string | null
           client_name: string | null
           company_id: string | null
@@ -4107,6 +4110,9 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          approval_status?: string
+          approved_at?: string | null
+          approved_by?: string | null
           client_id?: string | null
           client_name?: string | null
           company_id?: string | null
@@ -4148,6 +4154,9 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          approval_status?: string
+          approved_at?: string | null
+          approved_by?: string | null
           client_id?: string | null
           client_name?: string | null
           company_id?: string | null
@@ -5654,6 +5663,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      approve_samman_shipment: {
+        Args: { p_changes: Json; p_shipment_id: string }
+        Returns: undefined
+      }
       calculate_account_level: { Args: { account_id: string }; Returns: number }
       create_journal_entry_with_number: {
         Args: { p_date: string; p_description: string }

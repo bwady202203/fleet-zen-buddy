@@ -1,8 +1,10 @@
-import { Building2, ClipboardList, Contact, Hash, PackageOpen, Truck, Users } from "lucide-react";
+import { Building2, ClipboardCheck, CheckCircle2, ClipboardList, Contact, Hash, PackageOpen, Truck, Users } from "lucide-react";
 import { Link, useLocation } from "react-router-dom";
 
 const items = [
   { title: "شحنة جديدة", path: "/samman/new", icon: Truck },
+  { title: "اعتماد شحنة", path: "/samman/approval", icon: CheckCircle2 },
+  { title: "الشحنات المعتمدة", path: "/samman/approved-shipments", icon: ClipboardCheck },
   { title: "عرض الشحنات", path: "/samman/shipments", icon: ClipboardList },
   { title: "السائقين", path: "/samman/data?tab=driver", icon: Users, tab: "driver" },
   { title: "السريال نمبر", path: "/samman/data?tab=serial", icon: Hash, tab: "serial" },

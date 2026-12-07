@@ -1,6 +1,6 @@
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Calculator, Contact, Users, Package, Truck, LogOut, Sparkles, Wallet, FileText, DollarSign, TrendingUp, BarChart3, PieChart, Activity, Shield, ShieldCheck, Receipt, Crown, Lock, Hash, Building2, Layers } from "lucide-react";
+import { Calculator, ClipboardCheck, CheckCircle2, Contact, Users, Package, Truck, LogOut, Sparkles, Wallet, FileText, DollarSign, TrendingUp, BarChart3, PieChart, Activity, Shield, ShieldCheck, Receipt, Crown, Lock, Hash, Building2, Layers } from "lucide-react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { usePermissions } from "@/contexts/PermissionsContext";
@@ -240,6 +240,8 @@ const Dashboard = () => {
             <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
               {[
                 { title: "شحنة جديدة", path: "/samman/new" },
+                { title: "اعتماد شحنة", path: "/samman/approval", icon: CheckCircle2 },
+                { title: "الشحنات المعتمدة", path: "/samman/approved-shipments", icon: ClipboardCheck },
                 { title: "عرض الشحنات", path: "/samman/shipments" },
                 { title: "السائقين", path: "/samman/data?tab=driver" },
                 { title: "السريال نمبر", path: "/samman/data?tab=serial" },

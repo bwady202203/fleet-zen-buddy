@@ -4,6 +4,7 @@ import SammanReturnLink from "@/components/samman/SammanReturnLink";
 import { useCrusherProgram } from "@/lib/crusherProgram";
 import { listSammanLookup, saveSammanShipment, getSammanDriverBySerial } from "@/lib/sammanData";
 import { useEffect, useMemo, useState } from "react";
+import { Link } from "react-router-dom";
 import { ArrowRight, Factory, FileText, Plus, Scale, Building2, CalendarClock, Hash, Truck, ChevronDown } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -323,6 +324,9 @@ export default function CrusherPro() {
             <div className="rounded-lg bg-card p-3 border"><QRCodeSVG value={`INV:${savedSerial.inv}|SN:${savedSerial.serial}|PREV:${savedSerial.prev}`} size={150} /></div>
             <p className="text-sm text-muted-foreground">أدخل هذا الرقم في حقل السريال عند إنشاء الفاتورة التالية (تمت تعبئته تلقائيًا).</p>
             <Button onClick={() => setSavedSerial(null)} className="w-full">متابعة</Button>
+            {prog.key === "samman" && <Button asChild variant="outline" className="w-full">
+              <Link to={`/samman/approval?invoice=${encodeURIComponent(savedSerial.inv)}`}>اعتماد هذه الشحنة</Link>
+            </Button>}
           </div>)}
         </DialogContent>
       </Dialog>
