@@ -2,7 +2,7 @@ import { z } from "zod";
 import * as XLSX from "xlsx";
 
 export const DIESEL_CITIES = [
-  { value: "other", label: "أخرى", column: "other_amount" },
+  { value: "other", label: "نوع السيارة", column: "other_amount" },
   { value: "dammam", label: "الدمام", column: "dammam_amount" },
   { value: "jubail", label: "الجبيل", column: "jubail_amount" },
   { value: "riyadh", label: "الرياض", column: "riyadh_amount" },

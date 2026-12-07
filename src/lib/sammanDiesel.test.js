@@ -39,5 +39,5 @@ test("Excel paste supports a partial range anchored at a city column", () => {
   expect(() => parseDieselExcelPaste("1\t2", 4)).toThrow();
 });
 test("Excel paste skips a copied table header and handles quoted names", () => {
-  expect(parseDieselExcelPaste('اسم السيارة\tأخرى\tالدمام\tالجبيل\tالرياض\n"سيارة خاصة"\t90\t120\t180\t400')).toEqual([["سيارة خاصة", "90", "120", "180", "400"]]);
+  expect(parseDieselExcelPaste('اسم السيارة\tنوع السيارة\tالدمام\tالجبيل\tالرياض\n"سيارة خاصة"\t90\t120\t180\t400')).toEqual([["سيارة خاصة", "90", "120", "180", "400"]]);
 });
