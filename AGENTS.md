@@ -36,6 +36,6 @@ Samman pages use sticky SammanNavigation instead of duplicate lookup tabs and sh
 Samman approval uses an organization-scoped invoice lookup with explicit duplicate selection and a security-invoker atomic update-and-approve RPC; approved reports batch all stored approvals rather than treating imported shipments as approved.
 Samman invoices get server-generated numbers and per-client material price snapshots on insert; a shared ton calculator previews totals, and server triggers recalculate edits without repricing historical shipments from changed directory prices.
 
-Samman screens stay scoped and centered. An insert trigger atomically consumes an organization serial and generates its replacement.
+Samman screens stay scoped and centered; an insert trigger atomically consumes a serial and generates its replacement.
 - Samman vehicles and diesel share one table feeding shipment choices, avoiding drift.
-Any update to journal_entry_lines makes its trigger delete that entry's ledger_entries without recreating them; after a data fix that updates lines, reinsert the ledger rows from the lines so statements and trial balances stay complete.
+Updating journal_entry_lines deletes that entry's ledger_entries via trigger; reinsert them from the lines after any data fix.
