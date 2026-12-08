@@ -2,11 +2,12 @@ import AccountingPageHeader from "@/components/accounting/AccountingPageHeader";
 import SammanNavigation from "@/components/samman/SammanNavigation";
 import SammanReturnLink from "@/components/samman/SammanReturnLink";
 import SammanMaterialsTable from "@/components/samman/SammanMaterialsTable";
+import { SAMMAN_ADDON_TABS, isSammanAddonTab } from "@/lib/sammanNavigation";
 import { useCrusherProgram } from "@/lib/crusherProgram";
 import { listSammanLookup, addSammanLookup, deleteSammanLookup, generateSammanSerial } from "@/lib/sammanData";
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { ArrowRight, Building2, Contact, Hash, Plus, Trash2, Truck, Users, FileText, ChevronRight, ChevronLeft, Search, X, Coins, Copy, Sparkles, Repeat } from "lucide-react";
+import { ArrowRight, Building2, Contact, Hash, Plus, Trash2, Truck, Users, FileText, ChevronRight, ChevronLeft, Search, X, Coins, Copy, Sparkles, Repeat, Package } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -22,13 +23,18 @@ const KINDS = [
 /** Clients live in their own table and are shown on a second tab row (Samman program only). */
 const CLIENT_KIND = { k: "client", t: "العملاء", icon: Contact, name: "اسم العميل", extra: "الهاتف" } as const;
 
+/** Materials have their own managed table and are shown only inside the Samman additions tabs. */
+const MATERIAL_KIND = { k: "material", t: "المواد", icon: Package, name: "اسم المادة", extra: "" } as const;
+
 export default function CrusherData({ embeddedClients = false }: { embeddedClients?: boolean }) {
   const prog = useCrusherProgram();
   const [sp, setSp] = useSearchParams();
   const isSamman = embeddedClients || prog.key === "samman";
   const kind = embeddedClients ? "client" : sp.get("tab") || "driver";
-  const allKinds = isSamman ? [...KINDS, CLIENT_KIND] : KINDS;
+  const allKinds = isSamman ? [...KINDS, CLIENT_KIND, ...(embeddedClients ? [] : [MATERIAL_KIND])] : KINDS;
   const cfg = allKinds.find((x) => x.k === kind) || KINDS[0];
+  const isAddon = isSamman && !embeddedClients && isSammanAddonTab(cfg.k);
+  const isMaterials = cfg.k === "material";
   const tabsHint = prog.key === "samman" ? "السائقين • السريال • الشركات • الموردين • العملاء" : "السائقين • السريال • الشركات • الموردين";
   const [orgId, setOrgId] = useState<string | null>(null);
   const [rows, setRows] = useState<any[]>([]);
@@ -85,6 +91,7 @@ export default function CrusherData({ embeddedClients = false }: { embeddedClien
     const { data } = await (supabase as any).rpc("get_user_organization", { _user_id: u.user.id }); setOrgId(data);
   })(); }, []);
   const load = async () => {
+    if (cfg.k === "material") { setRows([]); return; }
     if (isSamman) { try { setRows(await listSammanLookup(cfg.k)); } catch (e: any) { toast.error(e.message); } return; }
     const { data } = await (supabase as any).from("crusher_lookups").select("*").eq("kind", cfg.k).eq("program", prog.key).order("created_at", { ascending: false });
     setRows(data || []);
@@ -117,10 +124,14 @@ export default function CrusherData({ embeddedClients = false }: { embeddedClien
         {prog.key === "samman" ? (<div className="container mx-auto px-4 py-3 flex items-center gap-3">
           <SammanReturnLink />
           <Icon className="h-7 w-7 shrink-0 text-primary" />
-          <div><h1 className="text-lg font-bold">بيانات برنامج الصمان — {cfg.t}</h1><p className="text-xs text-muted-foreground">برنامج الصمان / {cfg.t}</p></div>
+          <div><h1 className="text-lg font-bold">{isAddon ? "الإضافات" : "بيانات برنامج الصمان"} — {cfg.t}</h1><p className="text-xs text-muted-foreground">برنامج الصمان / {isAddon ? "الإضافات / " : ""}{cfg.t}</p></div>
         </div>) : (<div className="container mx-auto px-4 py-3"><AccountingPageHeader title={<>بيانات {prog.name}</>} titleClassName="text-lg font-bold" description={<p className="text-xs text-muted-foreground">{tabsHint}</p>} /></div>)}
       </header>}
       <main className="container mx-auto px-4 py-6 max-w-4xl space-y-4">
+        {isAddon && <div role="tablist" aria-label="تبويبات الإضافات" className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          {SAMMAN_ADDON_TABS.map((tab) => { const x = allKinds.find((k) => k.k === tab)!; return (
+            <Button key={tab} role="tab" aria-selected={tab === cfg.k} variant={tab === cfg.k ? "default" : "outline"} className="h-12 gap-2 font-bold" onClick={() => setSp({ tab })}><x.icon className="h-5 w-5" />{x.t}</Button>); })}
+        </div>}
         {cfg.k === "client" && (
           <Button asChild variant="outline" className="h-auto w-full justify-start gap-3 p-4 text-right">
             <Link to="/loads/company-material-prices">
@@ -132,14 +143,14 @@ export default function CrusherData({ embeddedClients = false }: { embeddedClien
             </Link>
           </Button>
         )}
-        {cfg.k === "client" && isSamman && <SammanMaterialsTable organizationId={orgId} />}
+        {isMaterials && <SammanMaterialsTable organizationId={orgId} />}
         {!embeddedClients && !isSamman && <div className="space-y-2">
           <div className="flex flex-wrap gap-2">
             {KINDS.map((x) => (
               <Button key={x.k} variant={x.k === cfg.k ? "default" : "outline"} onClick={() => setSp({ tab: x.k })}><x.icon className="h-4 w-4 ml-1" />{x.t}</Button>))}
           </div>
         </div>}
-        <section className={isSamman ? "samman-directory-form space-y-3" : "rounded-xl border bg-card p-4 space-y-3"}>
+        {!isMaterials && <><section className={isSamman ? "samman-directory-form space-y-3" : "rounded-xl border bg-card p-4 space-y-3"}>
           <h2 className="font-bold text-primary">إضافة {cfg.t}</h2>
           <div className="grid md:grid-cols-[1fr_1fr_auto] gap-2">
             <Input placeholder={cfg.name} value={name} inputMode={cfg.k === "serial" ? "numeric" : undefined} maxLength={cfg.k === "serial" ? 8 : undefined} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === "Enter" && add()} />
@@ -198,7 +209,7 @@ export default function CrusherData({ embeddedClients = false }: { embeddedClien
                   <td className="p-2 text-center">{cfg.k === "serial" && <button className="ml-2" aria-label={`نسخ ${r.name}`} title="نسخ" onClick={() => copyText(r.name, `تم نسخ السريال ${r.name}`)}><Copy className="h-4 w-4 text-primary" /></button>}<button aria-label="حذف" onClick={() => del(r.id)}><Trash2 className="h-4 w-4 text-destructive" /></button></td></tr>))}
             </tbody>
           </table>
-        </div>}
+        </div>}</>}
       </main>
     </div>
   );

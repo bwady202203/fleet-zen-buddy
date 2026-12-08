@@ -1,4 +1,5 @@
-import { Building2, ClipboardCheck, CheckCircle2, ClipboardList, Contact, Fuel, Hash, PackageOpen, Truck, Users } from "lucide-react";
+import { ClipboardCheck, CheckCircle2, ClipboardList, Fuel, Hash, Layers, Truck, Users } from "lucide-react";
+import { isSammanAddonTab } from "@/lib/sammanNavigation";
 import { Link, useLocation } from "react-router-dom";
 import "@/styles/samman.css";
 
@@ -9,9 +10,7 @@ const items = [
   { title: "عرض الشحنات", path: "/samman/shipments", icon: ClipboardList },
   { title: "السائقين", path: "/samman/data?tab=driver", icon: Users, tab: "driver" },
   { title: "السريال نمبر", path: "/samman/data?tab=serial", icon: Hash, tab: "serial" },
-  { title: "الشركات", path: "/samman/data?tab=company", icon: Building2, tab: "company" },
-  { title: "الموردين", path: "/samman/data?tab=supplier", icon: PackageOpen, tab: "supplier" },
-  { title: "العملاء", path: "/samman/data?tab=client", icon: Contact, tab: "client" },
+  { title: "الإضافات", path: "/samman/data?tab=supplier", icon: Layers, tab: "addons" },
   { title: "إعدادات الديزل", path: "/samman/diesel-settings", icon: Fuel },
 ];
 
@@ -24,9 +23,11 @@ const SammanNavigation = () => {
       <div className="container mx-auto grid max-w-5xl grid-cols-3 gap-2 px-4 py-3 sm:grid-cols-6">
         {items.map((item) => {
           const Icon = item.icon;
-          const active = item.tab
-            ? (pathname === "/samman/data" && currentTab === item.tab) || (item.tab === "client" && pathname.startsWith("/samman/clients/"))
-            : pathname === item.path;
+          const active = item.tab === "addons"
+            ? (pathname === "/samman/data" && isSammanAddonTab(currentTab)) || pathname.startsWith("/samman/clients/")
+            : item.tab
+              ? pathname === "/samman/data" && currentTab === item.tab
+              : pathname === item.path;
 
           return (
             <Link
