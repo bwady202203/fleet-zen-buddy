@@ -4,7 +4,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { SparePartsProvider } from "@/contexts/SparePartsContext";
 import { VehicleMileageProvider } from "@/contexts/VehicleMileageContext";
 import { VehiclesProvider } from "@/contexts/VehiclesContext";
@@ -232,6 +232,7 @@ const App = () => {
 <Route path="/samman/clients/:clientId" element={<SammanClient />} />
 <Route path="/samman/diesel-settings" element={<SammanDieselSettings />} />
 <Route path="/samman/approved-shipments" element={<SammanApprovedShipments />} />
+<Route path="/samman/transport-register" element={<TransportLoadsRegister />} />
                                   <Route path="/accounting/special-invoices" element={<SpecialInvoicesApp />} />
                                   <Route path="/data" element={<DataCards />} />
                                   <Route path="/data-documents" element={<DataDocuments />} />
@@ -265,7 +266,7 @@ const App = () => {
                   <Route path="/hr/bulk-employees" element={<BulkEmployees />} />
                                   <Route path="/loads" element={<Loads />} />
                                   <Route path="/loads/register" element={<LoadsRegister />} />
-                                  <Route path="/loads/transport-register" element={<TransportLoadsRegister />} />
+                                  <Route path="/loads/transport-register" element={<Navigate to="/samman/transport-register" replace />} />
                                   <Route path="/loads/premium-register" element={<PremiumLoadsRegister />} />
                                   <Route path="/loads/premium-report" element={<PremiumLoadsReport />} />
                                   <Route path="/loads/company-material-prices" element={<CompanyMaterialPrices />} />

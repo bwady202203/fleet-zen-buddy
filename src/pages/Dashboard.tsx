@@ -243,6 +243,7 @@ const Dashboard = () => {
                 { title: "اعتماد شحنة", path: "/samman/approval", icon: CheckCircle2 },
                 { title: "الشحنات المعتمدة", path: "/samman/approved-shipments", icon: ClipboardCheck },
                 { title: "عرض الشحنات", path: "/samman/shipments" },
+                { title: "تسجيل حمولة نقل", path: "/samman/transport-register", icon: Truck },
                 { title: "السائقين", path: "/samman/data?tab=driver" },
                 { title: "السريال نمبر", path: "/samman/data?tab=serial" },
                 { title: "الإضافات", path: "/samman/data?tab=supplier", icon: Layers },

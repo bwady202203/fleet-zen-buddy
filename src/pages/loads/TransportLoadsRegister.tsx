@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import SammanNavigation from "@/components/samman/SammanNavigation";
+import SammanReturnLink from "@/components/samman/SammanReturnLink";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowRight, Loader2, Save, Truck, Plus, UsersRound, Building2, ClipboardList, Eye, Printer, Search, Calculator } from "lucide-react";
+import { Loader2, Save, Truck, Plus, UsersRound, Building2, ClipboardList, Eye, Printer, Search, Calculator } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -102,8 +103,9 @@ export default function TransportLoadsRegister() {
   }
   const directory = contacts.data?.filter(row => row.kind === view && row.name.includes(contactSearch.trim())) ?? [];
   return <div className="min-h-screen bg-background" dir="rtl">
+    <SammanNavigation />
     <header className="transport-workspace-header border-b bg-card"><div className="flex w-full items-center gap-3 px-4 py-5 sm:px-6 lg:px-8">
-      <Button asChild variant="outline" size="icon"><Link to="/?tab=loads" aria-label="العودة إلى الحمولات"><ArrowRight className="h-5 w-5" /></Link></Button>
+      <SammanReturnLink />
       <Truck className="h-6 w-6 text-primary" /><div><h1 className="text-xl font-bold sm:text-2xl">حمولات النقل</h1><p className="mt-1 text-sm text-muted-foreground">{company.data}</p></div>
     </div></header>
     <main className="w-full min-w-0 px-4 py-6 sm:px-6 lg:px-8">

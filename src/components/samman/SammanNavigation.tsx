@@ -1,4 +1,4 @@
-import { ClipboardCheck, CheckCircle2, ClipboardList, Fuel, Hash, Layers, Truck, Users } from "lucide-react";
+import { Package, ClipboardCheck, CheckCircle2, ClipboardList, Fuel, Hash, Layers, Truck, Users } from "lucide-react";
 import { isSammanAddonTab } from "@/lib/sammanNavigation";
 import { Link, useLocation } from "react-router-dom";
 import "@/styles/samman.css";
@@ -8,6 +8,7 @@ const items = [
   { title: "اعتماد شحنة", path: "/samman/approval", icon: CheckCircle2 },
   { title: "الشحنات المعتمدة", path: "/samman/approved-shipments", icon: ClipboardCheck },
   { title: "عرض الشحنات", path: "/samman/shipments", icon: ClipboardList },
+  { title: "حمولة نقل", path: "/samman/transport-register", icon: Package },
   { title: "السائقين", path: "/samman/data?tab=driver", icon: Users, tab: "driver" },
   { title: "السريال نمبر", path: "/samman/data?tab=serial", icon: Hash, tab: "serial" },
   { title: "الإضافات", path: "/samman/data?tab=supplier", icon: Layers, tab: "addons" },
