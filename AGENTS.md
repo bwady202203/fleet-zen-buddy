@@ -38,3 +38,4 @@ Samman invoices get server-generated numbers and per-client material price snaps
 
 Samman screens stay scoped and centered. An insert trigger atomically consumes an organization serial and generates its replacement.
 - Samman vehicles and diesel share one table feeding shipment choices, avoiding drift.
+Any update to journal_entry_lines makes its trigger delete that entry's ledger_entries without recreating them; after a data fix that updates lines, reinsert the ledger rows from the lines so statements and trial balances stay complete.
