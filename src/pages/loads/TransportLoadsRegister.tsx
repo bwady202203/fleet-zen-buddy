@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import SammanNavigation from "@/components/samman/SammanNavigation";
 import SammanReturnLink from "@/components/samman/SammanReturnLink";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Loader2, Save, Truck, Plus, UsersRound, Building2, ClipboardList, Eye, Printer, Search, Calculator } from "lucide-react";
+import { Loader2, Save, Truck, Plus, UsersRound, Building2, ClipboardList, Eye, Printer, Search, Calculator, MapPin } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -14,15 +14,15 @@ import { usePermissions } from "@/contexts/PermissionsContext";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { emptyTransportLoad, transportLoadFields, transportLoadSchema, type TransportLoadForm } from "@/lib/transportLoads";
-import { TransportContactDialog, TransportLocationSelect, useTransportContacts, type ContactKind } from "@/components/loads/TransportContacts";
+import { TransportContactDialog, TransportLocationSelect, useTransportContacts, useTransportDriverNames, type ContactKind } from "@/components/loads/TransportContacts";
 import { TransportLoadPreview, TransportLoadPrintPortal, type TransportLoad } from "@/components/loads/TransportLoadDocument";
 
 import TransportCommissionRules, { useTransportCommissionRules } from "@/components/loads/TransportCommissionRules";
 import { calculateTransportCommission } from "@/lib/transportCommission";
 import TransportDriverReport from "@/components/loads/TransportDriverReport";
 
-type View = "register" | "driver" | "supplier" | "loads" | "rules" | "report";
-const views = [{ key: "register", label: "تسجيل حمولة نقل", icon: Truck }, { key: "driver", label: "السائقين", icon: UsersRound }, { key: "supplier", label: "الموردين", icon: Building2 }, { key: "loads", label: "سجل الحمولات", icon: ClipboardList }, { key: "rules", label: "شروط العمولات", icon: Calculator }, { key: "report", label: "تقرير السائقين", icon: ClipboardList }] as const;
+type View = "register" | "driver" | "supplier" | "loads" | "rules" | "location" | "report";
+const views = [{ key: "register", label: "تسجيل حمولة نقل", icon: Truck }, { key: "driver", label: "السائقين", icon: UsersRound }, { key: "supplier", label: "الموردين", icon: Building2 }, { key: "loads", label: "سجل الحمولات", icon: ClipboardList }, { key: "rules", label: "شروط العمولات", icon: Calculator }, { key: "location", label: "الموقع", icon: MapPin }, { key: "report", label: "تقرير السائقين", icon: ClipboardList }] as const;
 export default function TransportLoadsRegister() {
   const { user, currentOrganizationId } = useAuth();
   const { hasPermission, loading: permissionsLoading } = usePermissions();
@@ -44,6 +44,7 @@ export default function TransportLoadsRegister() {
   const rules = useTransportCommissionRules(currentOrganizationId, enabled);
   const calculatedCommission = rules.isError || rules.isLoading ? null : calculateTransportCommission(form.delivery_weight, rules.data ?? [], form.from_location, form.to_location);
   const contacts = useTransportContacts(currentOrganizationId, enabled);
+  const drivers = useTransportDriverNames(currentOrganizationId, enabled);
   const company = useQuery({ queryKey: ["transport-company", currentOrganizationId], enabled: Boolean(currentOrganizationId && enabled), queryFn: async () => {
     if (!currentOrganizationId) return "";
     const result = await supabase.from("organizations").select("name").eq("id", currentOrganizationId).single();
@@ -101,7 +102,11 @@ export default function TransportLoadsRegister() {
     } catch { toast({ title: "تعذر حفظ حمولة النقل", description: "لم يتم حفظ البيانات؛ يرجى المحاولة مرة أخرى.", variant: "destructive" }); }
     finally { setSaving(false); }
   }
-  const directory = contacts.data?.filter(row => row.kind === view && row.name.includes(contactSearch.trim())) ?? [];
+  const isDirectory = view === "driver" || view === "supplier" || view === "location";
+  const directory = (view === "driver" ? drivers.names : (contacts.data ?? []).filter(row => row.kind === view).map(row => row.name)).filter(rowName => rowName.includes(contactSearch.trim()));
+  const directoryLoading = contacts.isLoading || (view === "driver" && drivers.isLoading);
+  const directoryError = contacts.isError || (view === "driver" && drivers.isError);
+  const DirectoryIcon = view === "driver" ? UsersRound : view === "location" ? MapPin : Building2;
   return <div className="min-h-screen bg-background" dir="rtl">
     <SammanNavigation />
     <header className="transport-workspace-header border-b bg-card"><div className="flex w-full items-center gap-3 px-4 py-5 sm:px-6 lg:px-8">
@@ -111,7 +116,7 @@ export default function TransportLoadsRegister() {
     <main className="w-full min-w-0 px-4 py-6 sm:px-6 lg:px-8">
       {savedLoad && <div role="status" className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-md border border-primary/30 bg-primary/5 p-4"><span className="font-semibold">تم حفظ حمولة {savedLoad.invoice_number}</span><div className="flex gap-2"><Button variant="outline" size="icon" title="معاينة الحمولة المحفوظة" aria-label="معاينة الحمولة المحفوظة" onClick={() => setPreview(savedLoad)}><Eye className="h-5 w-5" /></Button><Button variant="outline" size="icon" title="طباعة الحمولة المحفوظة" aria-label="طباعة الحمولة المحفوظة" onClick={() => print(savedLoad)}><Printer className="h-5 w-5" /></Button></div></div> }
       {permissionsLoading ? <p className="text-center">جاري التحميل…</p> : !canView ? <p className="text-destructive">لا تملك صلاحية عرض الحمولات</p> : <Tabs dir="rtl" value={view} onValueChange={value => { setView(value as View); setContactSearch(""); }} className="w-full min-w-0">
-        <TabsList aria-label="تبويبات حمولات النقل" className="transport-top-tabs grid h-auto w-full grid-cols-2 gap-2 bg-transparent p-0 sm:grid-cols-3 xl:grid-cols-6">{views.map(item => <TabsTrigger key={item.key} value={item.key} className="transport-top-tab min-h-14 min-w-0 gap-2 rounded-md border px-2 py-3 sm:px-4"><item.icon className="h-5 w-5 shrink-0" /><span className="whitespace-normal text-center leading-5">{item.label}</span></TabsTrigger>)}</TabsList>
+        <TabsList aria-label="تبويبات حمولات النقل" className="transport-top-tabs grid h-auto w-full grid-cols-2 gap-2 bg-transparent p-0 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-7">{views.map(item => <TabsTrigger key={item.key} value={item.key} className="transport-top-tab min-h-14 min-w-0 gap-2 rounded-md border px-2 py-3 sm:px-4"><item.icon className="h-5 w-5 shrink-0" /><span className="whitespace-normal text-center leading-5">{item.label}</span></TabsTrigger>)}</TabsList>
         <TabsContent value={view} className="mt-7 min-w-0">
         <section className="transport-workspace-content min-w-0 py-5 sm:py-6">
           {view === "register" && <form onSubmit={save} noValidate className="space-y-6"><div className="transport-section-heading flex items-center gap-3 border-b pb-4"><Truck className="h-5 w-5 text-primary" /><h2 className="text-xl font-bold">تسجيل حمولة نقل</h2></div>
@@ -123,7 +128,11 @@ export default function TransportLoadsRegister() {
               if (!field) return null;
               return <div key={field.key} className="space-y-2">
                 <Label htmlFor={`transport-${field.key}`} className="font-semibold">{field.key === "delivery_weight" ? "وزن التسليم (طن)" : field.key === "commission" ? "عمولة السائق (ريال)" : field.label}</Label>
-                <div className="flex gap-2">{(field.key === "from_location" || field.key === "to_location") ? <div className="min-w-0 w-full"><TransportLocationSelect id={`transport-${field.key}`} label={field.label} value={form[field.key]} organizationId={currentOrganizationId} userId={user?.id} canCreate={canCreate} disabled={saving} invalid={Boolean(errors[field.key])} onChange={name => { setForm(prev => ({ ...prev, [field.key]: name })); setErrors(prev => ({ ...prev, [field.key]: "", commission: "" })); }} /></div> : <Input id={`transport-${field.key}`} className="transport-white-field min-w-0" type={field.type === "date" ? "date" : "text"} inputMode={field.type === "decimal" ? "decimal" : undefined} dir={field.type !== "text" ? "ltr" : "rtl"} value={field.key === "commission" ? calculatedCommission === null ? "" : String(calculatedCommission) : form[field.key]} readOnly={field.key === "commission"} disabled={saving || !canCreate} aria-invalid={Boolean(errors[field.key])} onChange={event => { setForm(prev => ({ ...prev, [field.key]: event.target.value })); setErrors(prev => ({ ...prev, [field.key]: "", commission: "" })); }} />}
+                <div className="flex gap-2">{(field.key === "from_location" || field.key === "to_location") ? <div className="min-w-0 w-full"><TransportLocationSelect id={`transport-${field.key}`} label={field.label} value={form[field.key]} organizationId={currentOrganizationId} userId={user?.id} canCreate={canCreate} disabled={saving} invalid={Boolean(errors[field.key])} onChange={name => { setForm(prev => ({ ...prev, [field.key]: name })); setErrors(prev => ({ ...prev, [field.key]: "", commission: "" })); }} /></div> : field.key === "driver_name" ? <select id="transport-driver_name" className="transport-white-field min-w-0 w-full rounded-md border bg-background px-3 text-sm" dir="rtl" value={form.driver_name} disabled={saving || !canCreate || drivers.isLoading || drivers.isError} aria-invalid={Boolean(errors.driver_name)} onChange={event => { setForm(prev => ({ ...prev, driver_name: event.target.value })); setErrors(prev => ({ ...prev, driver_name: "" })); }}>
+                  <option value="">{drivers.isLoading ? "جاري تحميل السائقين…" : "اختر السائق"}</option>
+                  {form.driver_name && !drivers.names.includes(form.driver_name) && <option value={form.driver_name}>{form.driver_name}</option>}
+                  {drivers.names.map(driverName => <option key={driverName} value={driverName}>{driverName}</option>)}
+                </select> : <Input id={`transport-${field.key}`} className="transport-white-field min-w-0" type={field.type === "date" ? "date" : "text"} inputMode={field.type === "decimal" ? "decimal" : undefined} dir={field.type !== "text" ? "ltr" : "rtl"} value={field.key === "commission" ? calculatedCommission === null ? "" : String(calculatedCommission) : form[field.key]} readOnly={field.key === "commission"} disabled={saving || !canCreate} aria-invalid={Boolean(errors[field.key])} onChange={event => { setForm(prev => ({ ...prev, [field.key]: event.target.value })); setErrors(prev => ({ ...prev, [field.key]: "", commission: "" })); }} />}
                 {(field.key === "supplier_name" || field.key === "driver_name") && <Button type="button" variant="outline" className="h-[46px] w-[46px] shrink-0" size="icon" title={`بحث أو إضافة ${field.label}`} aria-label={`بحث أو إضافة ${field.label}`} disabled={saving || !canCreate} onClick={() => setKind(field.key === "supplier_name" ? "supplier" : "driver")}><Plus className="h-5 w-5" /></Button>}</div>
                 {errors[field.key] && <p role="alert" className="text-sm text-destructive">{errors[field.key]}</p>}
                 {field.key === "commission" && form.delivery_weight && calculatedCommission === null && !errors.commission && <p className="text-sm text-destructive">{rules.isLoading ? "جاري تحميل شروط العمولة…" : rules.isError ? "تعذر تحميل شروط العمولة" : "لا يوجد شرط يغطي هذا الوزن"}</p>}
@@ -133,8 +142,8 @@ export default function TransportLoadsRegister() {
           </form>}
           {view === "rules" && <TransportCommissionRules organizationId={currentOrganizationId} userId={user?.id} canCreate={canCreate} />}
           {view === "report" && <TransportDriverReport organizationId={currentOrganizationId} />}
-          {(view === "driver" || view === "supplier") && <div className="space-y-5"><div className="flex items-center justify-between border-b pb-4"><h2 className="text-xl font-bold">{view === "driver" ? "السائقين" : "الموردين"}</h2><Button className="gap-2" disabled={!canCreate} onClick={() => setKind(view)}><Plus className="h-4 w-4" />إضافة</Button></div><div className="relative"><Search className="absolute right-3 top-4 h-4 w-4 text-muted-foreground" /><Input aria-label="بحث في الأسماء" placeholder="البحث بالاسم" className="transport-white-field pr-9" value={contactSearch} onChange={e => setContactSearch(e.target.value)} /></div>
-            {contacts.isLoading ? <p>جاري التحميل…</p> : contacts.isError ? <Button variant="outline" onClick={() => contacts.refetch()}>إعادة المحاولة</Button> : directory.length ? <ul className="divide-y border-y">{directory.map(row => <li key={row.id} className="flex items-center gap-3 py-4">{view === "driver" ? <UsersRound className="h-5 w-5 text-primary" /> : <Building2 className="h-5 w-5 text-primary" />}<span className="break-words font-semibold">{row.name}</span></li>)}</ul> : <p className="py-10 text-center text-muted-foreground">لا توجد أسماء مسجلة مطابقة</p>}
+          {isDirectory && <div className="space-y-5"><div className="flex items-center justify-between border-b pb-4"><h2 className="text-xl font-bold">{view === "driver" ? "السائقين" : view === "location" ? "المواقع" : "الموردين"}</h2><Button className="gap-2" disabled={!canCreate} onClick={() => setKind(view as ContactKind)}><Plus className="h-4 w-4" />إضافة</Button></div><div className="relative"><Search className="absolute right-3 top-4 h-4 w-4 text-muted-foreground" /><Input aria-label="بحث في الأسماء" placeholder="البحث بالاسم" className="transport-white-field pr-9" value={contactSearch} onChange={e => setContactSearch(e.target.value)} /></div>
+            {directoryLoading ? <p>جاري التحميل…</p> : directoryError ? <Button variant="outline" onClick={() => { contacts.refetch(); drivers.refetch(); }}>إعادة المحاولة</Button> : directory.length ? <ul className="divide-y border-y">{directory.map(rowName => <li key={rowName} className="flex items-center gap-3 py-4"><DirectoryIcon className="h-5 w-5 text-primary" /><span className="break-words font-semibold">{rowName}</span></li>)}</ul> : <p className="py-10 text-center text-muted-foreground">لا توجد أسماء مسجلة مطابقة</p>}
           </div>}
           {view === "loads" && <div className="space-y-4"><div className="flex justify-between border-b pb-4"><h2 className="text-xl font-bold">سجل الحمولات</h2><span className="text-sm text-muted-foreground">{data?.count ?? 0} حمولة</span></div>
             <div className="overflow-hidden rounded-md border"><Table className="min-w-[1050px]"><TableHeader><TableRow className="bg-muted">{transportLoadFields.map(field => <TableHead key={field.key} className="text-right font-bold text-foreground">{field.label}</TableHead>)}<TableHead className="text-center">المستند</TableHead></TableRow></TableHeader><TableBody>
