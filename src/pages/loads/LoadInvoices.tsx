@@ -284,13 +284,13 @@ const LoadInvoices = () => {
 
       } else {
         // Create new invoice
-        // Separate 6-digit sequence per supplier: Remal 261xxx, Sultan 262xxx, others 263xxx+
+        // Separate 6-digit sequence per supplier: Remal 261xxx, Sultan 262xxx, Naji 263xxx; any other or no supplier continues the main 261 sequence
         const SUPPLIER_PREFIX: Record<string, string> = {
           'f3605b36-d511-4622-84e9-d1d2c503dac5': '261',
           '81095627-d2d6-4711-a2bb-63842ccdc46d': '262',
           'bd819ad1-56d1-40a1-a7b3-658ae6b4fa47': '263',
         };
-        const prefix = SUPPLIER_PREFIX[formData.supplierId || ''] || '269';
+        const prefix = SUPPLIER_PREFIX[formData.supplierId || ''] || '261';
         const { data: lastRows } = await supabase
           .from('load_invoices')
           .select('invoice_number')
