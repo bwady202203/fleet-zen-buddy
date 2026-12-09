@@ -13,6 +13,17 @@ export function mergeDriverNames(...lists: (string | null | undefined)[][]): str
 export type DriverInput = { name: string; vehicle_number: string; vehicle_type: string };
 export const DRIVER_LIMITS = { name: 100, vehicle_number: 30, vehicle_type: 50 } as const;
 
+/** Delete only the confirmed IDs; retain failures for retry without repeating successes. */
+export async function removeSelectedDrivers(ids: string[], remove: (id: string) => Promise<void>) {
+  const removed: string[] = [];
+  const failed: string[] = [];
+  for (const id of new Set(ids)) {
+    try { await remove(id); removed.push(id); }
+    catch { failed.push(id); }
+  }
+  return { removed, failed };
+}
+
 const clean = (value: unknown) => String(value ?? "").trim().replace(/\s+/g, " ");
 /** Two driver names are the same driver when they match ignoring spacing and letter case. */
 export const driverKey = (name: unknown) => clean(name).toLocaleLowerCase("ar");

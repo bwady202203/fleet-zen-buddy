@@ -1,15 +1,16 @@
-import { useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ClipboardPaste, Loader2, Pencil, Plus, Search, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
-import { cleanDriverInput, driverInputError, driverKey, DRIVER_LIMITS, parseDriverPaste, type DriverInput } from "@/lib/transportDrivers";
+import { cleanDriverInput, driverInputError, driverKey, DRIVER_LIMITS, parseDriverPaste, removeSelectedDrivers, type DriverInput } from "@/lib/transportDrivers";
 
 export type TransportDriver = { id: string; driver_name: string; vehicle_number: string | null; vehicle_type: string | null; is_hidden: boolean };
 const driversKey = (organizationId: string | null) => ["transport-samman-drivers", organizationId];
@@ -51,7 +52,9 @@ export default function TransportDriversTable({ organizationId, canCreate }: { o
   const drivers = useTransportDrivers(organizationId, true);
   const client = useQueryClient();
   const { toast } = useToast();
-  const [driverToDelete, setDriverToDelete] = useState<TransportDriver | null>(null);
+  const [driversToDelete, setDriversToDelete] = useState<TransportDriver[]>([]);
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  useEffect(() => { setSelectedIds(new Set()); setDriversToDelete([]); }, [organizationId]);
   const [search, setSearch] = useState("");
   const [editing, setEditing] = useState<TransportDriver | "new" | null>(null);
   const [form, setForm] = useState<DriverInput>({ ...emptyDriver });
@@ -65,6 +68,13 @@ export default function TransportDriversTable({ organizationId, canCreate }: { o
   const visible = useMemo(() => all.filter(row => !row.is_hidden), [all]);
   const term = search.trim();
   const shown = term ? visible.filter(row => [row.driver_name, row.vehicle_number, row.vehicle_type].some(value => (value ?? "").includes(term))) : visible;
+  const selected = visible.filter(row => selectedIds.has(row.id));
+  const selectedShownCount = shown.filter(row => selectedIds.has(row.id)).length;
+  const toggleSelection = (ids: string[], checked: boolean) => setSelectedIds(previous => {
+    const next = new Set(previous);
+    for (const id of ids) { if (checked) next.add(id); else next.delete(id); }
+    return next;
+  });
   const pasted = useMemo(() => parseDriverPaste(pasteText, visible.map(row => row.driver_name)), [pasteText, visible]);
   const refresh = () => client.invalidateQueries({ queryKey: driversKey(organizationId) });
 
@@ -106,26 +116,31 @@ export default function TransportDriversTable({ organizationId, canCreate }: { o
     finally { setSaving(false); }
   }
 
-  async function removeDriver(row: TransportDriver) {
-    if (!organizationId || !canCreate) return;
-    setDeletingId(row.id);
-    try {
+  async function removeDriver(id: string) {
+    if (!organizationId || !canCreate) throw new Error("not authorized");
       // Samman shipments reference drivers with ON DELETE SET NULL, so deleting a used driver would silently unlink them.
-      const used = await supabase.from("samman_shipments").select("id", { count: "exact", head: true }).eq("driver_id", row.id);
+      const used = await supabase.from("samman_shipments").select("id", { count: "exact", head: true }).eq("driver_id", id).eq("organization_id", organizationId);
       if (used.error) throw used.error;
       if (used.count) {
-        const hiddenResult = await supabase.from("samman_drivers").update({ is_hidden: true }).eq("id", row.id).eq("organization_id", organizationId).select("id").single();
+        const hiddenResult = await supabase.from("samman_drivers").update({ is_hidden: true }).eq("id", id).eq("organization_id", organizationId).select("id").single();
         if (hiddenResult.error) throw hiddenResult.error;
       } else {
-        const deleted = await supabase.from("samman_drivers").delete().eq("id", row.id).eq("organization_id", organizationId).select("id");
+        const deleted = await supabase.from("samman_drivers").delete().eq("id", id).eq("organization_id", organizationId).select("id");
         if (deleted.error) throw deleted.error;
         if (!deleted.data?.length) throw new Error("not deleted");
       }
+  }
+
+  async function confirmRemoval() {
+    if (!organizationId || !canCreate || deletingId || !driversToDelete.length) return;
+    setDeletingId(driversToDelete[0]?.id ?? null);
+    try {
+      const result = await removeSelectedDrivers(driversToDelete.map(row => row.id), removeDriver);
+      toggleSelection(result.removed, false);
+      setDriversToDelete(previous => previous.filter(row => result.failed.includes(row.id)));
       await refresh();
-      toast({ title: "تم حذف السائق", description: row.driver_name });
-      setDriverToDelete(null);
-    } catch { toast({ title: "تعذر حذف السائق", description: "يرجى المحاولة مرة أخرى", variant: "destructive" }); }
-    finally { setDeletingId(null); }
+      toast({ title: result.failed.length ? "لم يكتمل حذف جميع السائقين" : "تم حذف السائقين المحددين", description: `تم حذف ${result.removed.length} سائق${result.failed.length ? `، وتعذر حذف ${result.failed.length}. يمكنك إعادة المحاولة.` : ""}`, variant: result.failed.length ? "destructive" : "default" });
+    } finally { setDeletingId(null); }
   }
 
   const field = (key: keyof DriverInput, label: string, dir: "rtl" | "ltr" = "rtl") => <div className="space-y-2">
@@ -137,26 +152,30 @@ export default function TransportDriversTable({ organizationId, canCreate }: { o
     <div className="flex flex-wrap items-center justify-between gap-3 border-b pb-4">
       <h2 className="text-xl font-bold">السائقين <span className="text-sm font-normal text-muted-foreground">({visible.length})</span></h2>
       <div className="flex flex-wrap gap-2">
+        <Button variant="destructive" className="gap-2" disabled={!canCreate || !selected.length || Boolean(deletingId)} onClick={() => setDriversToDelete(selected)}><Trash2 className="h-4 w-4" />حذف المحدد ({selected.length})</Button>
         <Button variant="outline" className="gap-2" disabled={!canCreate || drivers.isLoading} onClick={() => setPasteOpen(true)}><ClipboardPaste className="h-4 w-4" />لصق من إكسل</Button>
         <Button className="gap-2" disabled={!canCreate || drivers.isLoading} onClick={() => openForm("new")}><Plus className="h-4 w-4" />إضافة سائق</Button>
       </div>
     </div>
     <div className="relative"><Search className="absolute right-3 top-4 h-4 w-4 text-muted-foreground" /><Input aria-label="بحث في السائقين" placeholder="البحث بالاسم أو رقم السيارة أو نوع المركبة" className="transport-white-field pr-9" value={search} onChange={event => setSearch(event.target.value)} /></div>
+    {selected.length > 0 && <div className="flex items-center gap-3"><span className="text-sm">المحدد: {selected.length}</span><Button variant="ghost" size="sm" disabled={Boolean(deletingId)} onClick={() => setSelectedIds(new Set())}>إلغاء التحديد</Button></div>}
     {drivers.isLoading ? <p>جاري التحميل…</p> : drivers.isError ? <Button variant="outline" onClick={() => drivers.refetch()}>إعادة المحاولة</Button> : !shown.length ? <p className="py-10 text-center text-muted-foreground">لا يوجد سائقون مطابقون</p> :
       <div className="overflow-x-auto rounded-md border"><Table className="min-w-[640px]"><TableHeader><TableRow className="bg-muted">
+        <TableHead className="w-12 text-center"><Checkbox aria-label="تحديد كل السائقين المعروضين" disabled={!canCreate || Boolean(deletingId)} checked={shown.length > 0 && selectedShownCount === shown.length ? true : selectedShownCount > 0 ? "indeterminate" : false} onCheckedChange={checked => toggleSelection(shown.map(row => row.id), checked === true)} /></TableHead>
         <TableHead className="w-14 text-center font-bold text-foreground">م</TableHead>
         <TableHead className="text-right font-bold text-foreground">اسم السائق</TableHead>
         <TableHead className="text-right font-bold text-foreground">رقم السيارة</TableHead>
         <TableHead className="text-right font-bold text-foreground">نوع المركبة</TableHead>
         <TableHead className="w-28 text-center font-bold text-foreground">الإجراءات</TableHead>
       </TableRow></TableHeader><TableBody>{shown.map((row, index) => <TableRow key={row.id}>
+        <TableCell className="text-center"><Checkbox aria-label={`تحديد ${row.driver_name}`} disabled={!canCreate || Boolean(deletingId)} checked={selectedIds.has(row.id)} onCheckedChange={checked => toggleSelection([row.id], checked === true)} /></TableCell>
         <TableCell className="text-center tabular-nums text-muted-foreground">{index + 1}</TableCell>
         <TableCell className="break-words text-right font-semibold">{row.driver_name}</TableCell>
         <TableCell className="text-right tabular-nums">{row.vehicle_number || "—"}</TableCell>
         <TableCell className="text-right">{row.vehicle_type || "—"}</TableCell>
         <TableCell><div className="flex justify-center gap-1">
           <Button size="icon" variant="ghost" title="تعديل" aria-label={`تعديل ${row.driver_name}`} disabled={!canCreate} onClick={() => openForm(row)}><Pencil className="h-4 w-4" /></Button>
-          <Button size="icon" variant="ghost" className="text-destructive hover:text-destructive" title="حذف" aria-label={`حذف ${row.driver_name}`} disabled={!canCreate || Boolean(deletingId)} onClick={() => setDriverToDelete(row)}>{deletingId === row.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}</Button>
+          <Button size="icon" variant="ghost" className="text-destructive hover:text-destructive" title="حذف" aria-label={`حذف ${row.driver_name}`} disabled={!canCreate || Boolean(deletingId)} onClick={() => setDriversToDelete([row])}>{deletingId === row.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}</Button>
         </div></TableCell>
       </TableRow>)}</TableBody></Table></div>}
 
@@ -183,12 +202,13 @@ export default function TransportDriversTable({ organizationId, canCreate }: { o
       </div>}
       <div className="flex justify-end gap-2 border-t pt-4"><Button type="button" variant="outline" disabled={saving} onClick={() => setPasteOpen(false)}>إلغاء</Button><Button className="gap-2" disabled={saving || !pasted.rows.length} onClick={savePaste}>{saving && <Loader2 className="h-4 w-4 animate-spin" />}حفظ السائقين</Button></div>
     </DialogContent></Dialog>
-    <Dialog open={Boolean(driverToDelete)} onOpenChange={open => { if (!open && !deletingId) setDriverToDelete(null); }}><DialogContent dir="rtl" className="w-[calc(100%-2rem)] max-w-lg">
-      <DialogTitle className="pl-6 text-right">حذف السائق</DialogTitle>
-      <DialogDescription className="text-right">سيُحذف «{driverToDelete?.driver_name}» من قائمة السائقين. الحمولات المسجلة سابقًا باسمه لا تتغير.</DialogDescription>
+    <Dialog open={driversToDelete.length > 0} onOpenChange={open => { if (!open && !deletingId) setDriversToDelete([]); }}><DialogContent dir="rtl" className="w-[calc(100%-2rem)] max-w-lg">
+      <DialogTitle className="pl-6 text-right">{driversToDelete.length === 1 ? "حذف السائق" : `حذف ${driversToDelete.length} سائق`}</DialogTitle>
+      <DialogDescription className="text-right">سيُحذف السائقون المحددون من قائمة السائقين. الحمولات المسجلة سابقًا بأسمائهم لا تتغير.</DialogDescription>
+      <ul className="max-h-48 space-y-1 overflow-y-auto text-right text-sm">{driversToDelete.map(row => <li key={row.id}>{row.driver_name}</li>)}</ul>
       <div className="flex justify-end gap-2 border-t pt-4">
-        <Button variant="outline" disabled={Boolean(deletingId)} onClick={() => setDriverToDelete(null)}>إلغاء</Button>
-        <Button variant="destructive" className="gap-2" disabled={!canCreate || Boolean(deletingId)} onClick={() => { if (driverToDelete && !deletingId) void removeDriver(driverToDelete); }}>{deletingId ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}حذف</Button>
+        <Button variant="outline" disabled={Boolean(deletingId)} onClick={() => setDriversToDelete([])}>إلغاء</Button>
+        <Button variant="destructive" className="gap-2" disabled={!canCreate || Boolean(deletingId)} onClick={() => void confirmRemoval()}>{deletingId ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}حذف</Button>
       </div>
     </DialogContent></Dialog>
   </div>;

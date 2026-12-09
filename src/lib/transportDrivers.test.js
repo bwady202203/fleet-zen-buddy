@@ -9,7 +9,17 @@ test("a driver registered only in the transport directory is kept", () => {
   expect(mergeDriverNames(["محمد"], [])).toEqual(["محمد"]);
 });
 
-import { driverInputError, parseDriverPaste } from "./transportDrivers";
+import { driverInputError, parseDriverPaste, removeSelectedDrivers } from "./transportDrivers";
+
+test("bulk deletion removes only confirmed drivers once and keeps failed IDs for retry", async () => {
+  const called = [];
+  const result = await removeSelectedDrivers(["driver-1", "driver-2", "driver-1", "driver-3"], async id => {
+    called.push(id);
+    if (id === "driver-2") throw new Error("denied");
+  });
+  expect(called).toEqual(["driver-1", "driver-2", "driver-3"]);
+  expect(result).toEqual({ removed: ["driver-1", "driver-3"], failed: ["driver-2"] });
+});
 
 test("rows pasted from Excel become drivers with vehicle number and vehicle type", () => {
   const { rows, skipped } = parseDriverPaste("اسم السائق\tرقم السيارة\tنوع المركبة\r\n أحمد  علي \t1234 ABC\tتريلا\nخالد\n\n", []);
