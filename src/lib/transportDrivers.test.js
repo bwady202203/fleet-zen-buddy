@@ -8,3 +8,27 @@ test("drivers from both directories appear once each, sorted", () => {
 test("a driver registered only in the transport directory is kept", () => {
   expect(mergeDriverNames(["محمد"], [])).toEqual(["محمد"]);
 });
+
+import { driverInputError, parseDriverPaste } from "./transportDrivers";
+
+test("rows pasted from Excel become drivers with vehicle number and vehicle type", () => {
+  const { rows, skipped } = parseDriverPaste("اسم السائق\tرقم السيارة\tنوع المركبة\r\n أحمد  علي \t1234 ABC\tتريلا\nخالد\n\n", []);
+  expect(rows).toEqual([
+    { name: "أحمد علي", vehicle_number: "1234 ABC", vehicle_type: "تريلا" },
+    { name: "خالد", vehicle_number: "", vehicle_type: "" },
+  ]);
+  expect(skipped).toEqual([]);
+});
+
+test("pasted drivers already registered or repeated in the paste are skipped", () => {
+  const { rows, skipped } = parseDriverPaste("سعيد\t1\nمحمد\t2\nمحمد \t3\n\t9", ["سعيد"]);
+  expect(rows).toEqual([{ name: "محمد", vehicle_number: "2", vehicle_type: "" }]);
+  expect(skipped.map(item => item.reason)).toEqual(["هذا السائق مسجل بالفعل", "هذا السائق مسجل بالفعل", "اسم السائق مطلوب"]);
+});
+
+test("a driver needs a name and cannot take another driver's name", () => {
+  const input = { name: "", vehicle_number: "", vehicle_type: "" };
+  expect(driverInputError(input, new Set())).toBe("اسم السائق مطلوب");
+  expect(driverInputError({ ...input, name: "Ali" }, new Set(["ali"]))).toBe("هذا السائق مسجل بالفعل");
+  expect(driverInputError({ ...input, name: "Ali" }, new Set())).toBeNull();
+});

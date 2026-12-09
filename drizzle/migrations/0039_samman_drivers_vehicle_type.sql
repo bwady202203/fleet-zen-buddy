@@ -1,0 +1,1 @@
+ALTER TABLE public.samman_drivers ADD COLUMN IF NOT EXISTS vehicle_type text;

@@ -1,0 +1,1 @@
+Transport drivers are the shared samman_drivers rows (name, vehicle number, vehicle type); removing one that Samman shipments reference sets is_hidden instead of deleting, because that foreign key is ON DELETE SET NULL and a delete would silently unlink saved shipments. Adding a hidden name restores the row.

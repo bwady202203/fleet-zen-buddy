@@ -8,7 +8,8 @@ import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import type { Tables } from "@/integrations/supabase/types";
-import { mergeDriverNames } from "@/lib/transportDrivers";
+import { cleanDriverInput, driverInputError, driverKey, mergeDriverNames } from "@/lib/transportDrivers";
+import { addTransportDrivers, useTransportDrivers } from "@/components/loads/TransportDriversTable";
 
 export type ContactKind = "supplier" | "driver" | "location";
 export const contactLabel = (kind: ContactKind) => kind === "supplier" ? "المورد" : kind === "driver" ? "السائق" : "الموقع";
@@ -26,22 +27,11 @@ export function useTransportContacts(organizationId: string | null, enabled: boo
   } });
 }
 
-/** Driver choices: the Samman drivers table plus drivers added in the transport directory. */
+/** Driver choices: the shared drivers table managed in the transport drivers tab. */
 export function useTransportDriverNames(organizationId: string | null, enabled: boolean) {
-  const contacts = useTransportContacts(organizationId, enabled);
-  const samman = useQuery({ queryKey: ["transport-samman-drivers", organizationId], enabled: Boolean(organizationId && enabled), queryFn: async () => {
-    if (!organizationId) throw new Error("لم يتم تحديد الشركة");
-    const names: string[] = [];
-    for (let start = 0; ; start += 500) {
-      const result = await supabase.from("samman_drivers").select("id,driver_name").eq("organization_id", organizationId).eq("is_hidden", false).order("driver_name").order("id").range(start, start + 499);
-      if (result.error) throw result.error;
-      names.push(...result.data.map(row => row.driver_name));
-      if (result.data.length < 500) break;
-    }
-    return names;
-  } });
-  const names = mergeDriverNames(samman.data ?? [], (contacts.data ?? []).filter(row => row.kind === "driver").map(row => row.name));
-  return { names, isLoading: contacts.isLoading || samman.isLoading, isError: contacts.isError || samman.isError, refetch: () => { contacts.refetch(); samman.refetch(); } };
+  const drivers = useTransportDrivers(organizationId, enabled);
+  const names = mergeDriverNames((drivers.data ?? []).filter(row => !row.is_hidden).map(row => row.driver_name));
+  return { names, all: drivers.data ?? [], isLoading: drivers.isLoading, isError: drivers.isError, refetch: () => { drivers.refetch(); } };
 }
 
 export function TransportLocationSelect({ id, label, value, onChange, organizationId, userId, canCreate, disabled = false, allLocations = false, invalid = false }: { id: string; label: string; value: string; onChange: (name: string) => void; organizationId: string | null; userId?: string; canCreate: boolean; disabled?: boolean; allLocations?: boolean; invalid?: boolean }) {
@@ -75,9 +65,17 @@ export function TransportContactDialog({ kind, onClose, onSelect, organizationId
     if (!kind || !organizationId || !userId || !canCreate || !name.trim() || saving) return;
     setSaving(true);
     try {
-      const result = await supabase.from("transport_load_contacts").insert({ organization_id: organizationId, created_by: userId, kind, name: name.trim() });
-      if (result.error) throw result.error;
-      await client.invalidateQueries({ queryKey: ["transport-contacts", organizationId] });
+      if (kind === "driver") {
+        // Drivers live in the shared drivers table, not in the contacts directory.
+        const input = cleanDriverInput({ name });
+        if (driverInputError(input, new Set(drivers.names.map(driverKey)))) throw { code: "23505" };
+        await addTransportDrivers(organizationId, drivers.all, [input]);
+        await client.invalidateQueries({ queryKey: ["transport-samman-drivers", organizationId] });
+      } else {
+        const result = await supabase.from("transport_load_contacts").insert({ organization_id: organizationId, created_by: userId, kind, name: name.trim() });
+        if (result.error) throw result.error;
+        await client.invalidateQueries({ queryKey: ["transport-contacts", organizationId] });
+      }
       toast({ title: `تمت إضافة ${contactLabel(kind)}` });
       if (onSelect) { onSelect(name.trim(), kind); onClose(); }
       setName("");

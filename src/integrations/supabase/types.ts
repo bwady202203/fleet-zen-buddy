@@ -3940,6 +3940,7 @@ export type Database = {
           organization_id: string
           total_kilometers: number
           vehicle_number: string | null
+          vehicle_type: string | null
         }
         ComputedFields: never
         Insert: {
@@ -3951,6 +3952,7 @@ export type Database = {
           organization_id: string
           total_kilometers?: number
           vehicle_number?: string | null
+          vehicle_type?: string | null
         }
         Update: {
           created_at?: string
@@ -3961,6 +3963,7 @@ export type Database = {
           organization_id?: string
           total_kilometers?: number
           vehicle_number?: string | null
+          vehicle_type?: string | null
         }
         Relationships: []
       }

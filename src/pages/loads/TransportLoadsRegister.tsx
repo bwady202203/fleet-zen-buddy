@@ -20,6 +20,7 @@ import { TransportLoadPreview, TransportLoadPrintPortal, type TransportLoad } fr
 import TransportCommissionRules, { useTransportCommissionRules } from "@/components/loads/TransportCommissionRules";
 import { calculateTransportCommission } from "@/lib/transportCommission";
 import TransportDriverReport from "@/components/loads/TransportDriverReport";
+import TransportDriversTable from "@/components/loads/TransportDriversTable";
 
 type View = "register" | "driver" | "supplier" | "loads" | "rules" | "location" | "report";
 const views = [{ key: "register", label: "تسجيل حمولة نقل", icon: Truck }, { key: "driver", label: "السائقين", icon: UsersRound }, { key: "supplier", label: "الموردين", icon: Building2 }, { key: "loads", label: "سجل الحمولات", icon: ClipboardList }, { key: "rules", label: "شروط العمولات", icon: Calculator }, { key: "location", label: "الموقع", icon: MapPin }, { key: "report", label: "تقرير السائقين", icon: ClipboardList }] as const;
@@ -102,11 +103,11 @@ export default function TransportLoadsRegister() {
     } catch { toast({ title: "تعذر حفظ حمولة النقل", description: "لم يتم حفظ البيانات؛ يرجى المحاولة مرة أخرى.", variant: "destructive" }); }
     finally { setSaving(false); }
   }
-  const isDirectory = view === "driver" || view === "supplier" || view === "location";
-  const directory = (view === "driver" ? drivers.names : (contacts.data ?? []).filter(row => row.kind === view).map(row => row.name)).filter(rowName => rowName.includes(contactSearch.trim()));
-  const directoryLoading = contacts.isLoading || (view === "driver" && drivers.isLoading);
-  const directoryError = contacts.isError || (view === "driver" && drivers.isError);
-  const DirectoryIcon = view === "driver" ? UsersRound : view === "location" ? MapPin : Building2;
+  const isDirectory = view === "supplier" || view === "location";
+  const directory = (contacts.data ?? []).filter(row => row.kind === view).map(row => row.name).filter(rowName => rowName.includes(contactSearch.trim()));
+  const directoryLoading = contacts.isLoading;
+  const directoryError = contacts.isError;
+  const DirectoryIcon = view === "location" ? MapPin : Building2;
   return <div className="min-h-screen bg-background" dir="rtl">
     <SammanNavigation />
     <header className="transport-workspace-header border-b bg-card"><div className="flex w-full items-center gap-3 px-4 py-5 sm:px-6 lg:px-8">
@@ -142,8 +143,9 @@ export default function TransportLoadsRegister() {
           </form>}
           {view === "rules" && <TransportCommissionRules organizationId={currentOrganizationId} userId={user?.id} canCreate={canCreate} />}
           {view === "report" && <TransportDriverReport organizationId={currentOrganizationId} />}
-          {isDirectory && <div className="space-y-5"><div className="flex items-center justify-between border-b pb-4"><h2 className="text-xl font-bold">{view === "driver" ? "السائقين" : view === "location" ? "المواقع" : "الموردين"}</h2><Button className="gap-2" disabled={!canCreate} onClick={() => setKind(view as ContactKind)}><Plus className="h-4 w-4" />إضافة</Button></div><div className="relative"><Search className="absolute right-3 top-4 h-4 w-4 text-muted-foreground" /><Input aria-label="بحث في الأسماء" placeholder="البحث بالاسم" className="transport-white-field pr-9" value={contactSearch} onChange={e => setContactSearch(e.target.value)} /></div>
-            {directoryLoading ? <p>جاري التحميل…</p> : directoryError ? <Button variant="outline" onClick={() => { contacts.refetch(); drivers.refetch(); }}>إعادة المحاولة</Button> : directory.length ? <ul className="divide-y border-y">{directory.map(rowName => <li key={rowName} className="flex items-center gap-3 py-4"><DirectoryIcon className="h-5 w-5 text-primary" /><span className="break-words font-semibold">{rowName}</span></li>)}</ul> : <p className="py-10 text-center text-muted-foreground">لا توجد أسماء مسجلة مطابقة</p>}
+          {view === "driver" && <TransportDriversTable organizationId={currentOrganizationId} canCreate={canCreate} />}
+          {isDirectory && <div className="space-y-5"><div className="flex items-center justify-between border-b pb-4"><h2 className="text-xl font-bold">{view === "location" ? "المواقع" : "الموردين"}</h2><Button className="gap-2" disabled={!canCreate} onClick={() => setKind(view as ContactKind)}><Plus className="h-4 w-4" />إضافة</Button></div><div className="relative"><Search className="absolute right-3 top-4 h-4 w-4 text-muted-foreground" /><Input aria-label="بحث في الأسماء" placeholder="البحث بالاسم" className="transport-white-field pr-9" value={contactSearch} onChange={e => setContactSearch(e.target.value)} /></div>
+            {directoryLoading ? <p>جاري التحميل…</p> : directoryError ? <Button variant="outline" onClick={() => contacts.refetch()}>إعادة المحاولة</Button> : directory.length ? <ul className="divide-y border-y">{directory.map(rowName => <li key={rowName} className="flex items-center gap-3 py-4"><DirectoryIcon className="h-5 w-5 text-primary" /><span className="break-words font-semibold">{rowName}</span></li>)}</ul> : <p className="py-10 text-center text-muted-foreground">لا توجد أسماء مسجلة مطابقة</p>}
           </div>}
           {view === "loads" && <div className="space-y-4"><div className="flex justify-between border-b pb-4"><h2 className="text-xl font-bold">سجل الحمولات</h2><span className="text-sm text-muted-foreground">{data?.count ?? 0} حمولة</span></div>
             <div className="overflow-hidden rounded-md border"><Table className="min-w-[1050px]"><TableHeader><TableRow className="bg-muted">{transportLoadFields.map(field => <TableHead key={field.key} className="text-right font-bold text-foreground">{field.label}</TableHead>)}<TableHead className="text-center">المستند</TableHead></TableRow></TableHeader><TableBody>
