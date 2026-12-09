@@ -5,9 +5,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { useDeleteConfirmation } from "@/components/DeleteConfirmationDialog";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { cleanDriverInput, driverInputError, driverKey, DRIVER_LIMITS, parseDriverPaste, type DriverInput } from "@/lib/transportDrivers";
@@ -52,7 +51,7 @@ export default function TransportDriversTable({ organizationId, canCreate }: { o
   const drivers = useTransportDrivers(organizationId, true);
   const client = useQueryClient();
   const { toast } = useToast();
-  const { requestDelete, DeleteDialog } = useDeleteConfirmation();
+  const [driverToDelete, setDriverToDelete] = useState<TransportDriver | null>(null);
   const [search, setSearch] = useState("");
   const [editing, setEditing] = useState<TransportDriver | "new" | null>(null);
   const [form, setForm] = useState<DriverInput>({ ...emptyDriver });
@@ -124,6 +123,7 @@ export default function TransportDriversTable({ organizationId, canCreate }: { o
       }
       await refresh();
       toast({ title: "تم حذف السائق", description: row.driver_name });
+      setDriverToDelete(null);
     } catch { toast({ title: "تعذر حذف السائق", description: "يرجى المحاولة مرة أخرى", variant: "destructive" }); }
     finally { setDeletingId(null); }
   }
@@ -156,7 +156,7 @@ export default function TransportDriversTable({ organizationId, canCreate }: { o
         <TableCell className="text-right">{row.vehicle_type || "—"}</TableCell>
         <TableCell><div className="flex justify-center gap-1">
           <Button size="icon" variant="ghost" title="تعديل" aria-label={`تعديل ${row.driver_name}`} disabled={!canCreate} onClick={() => openForm(row)}><Pencil className="h-4 w-4" /></Button>
-          <Button size="icon" variant="ghost" className="text-destructive hover:text-destructive" title="حذف" aria-label={`حذف ${row.driver_name}`} disabled={!canCreate || deletingId === row.id} onClick={() => requestDelete(() => removeDriver(row), { title: "حذف السائق", description: `سيُحذف «${row.driver_name}» من قائمة السائقين. الحمولات المسجلة سابقًا باسمه لا تتغير.` })}>{deletingId === row.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}</Button>
+          <Button size="icon" variant="ghost" className="text-destructive hover:text-destructive" title="حذف" aria-label={`حذف ${row.driver_name}`} disabled={!canCreate || Boolean(deletingId)} onClick={() => setDriverToDelete(row)}>{deletingId === row.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}</Button>
         </div></TableCell>
       </TableRow>)}</TableBody></Table></div>}
 
@@ -183,6 +183,13 @@ export default function TransportDriversTable({ organizationId, canCreate }: { o
       </div>}
       <div className="flex justify-end gap-2 border-t pt-4"><Button type="button" variant="outline" disabled={saving} onClick={() => setPasteOpen(false)}>إلغاء</Button><Button className="gap-2" disabled={saving || !pasted.rows.length} onClick={savePaste}>{saving && <Loader2 className="h-4 w-4 animate-spin" />}حفظ السائقين</Button></div>
     </DialogContent></Dialog>
-    <DeleteDialog />
+    <Dialog open={Boolean(driverToDelete)} onOpenChange={open => { if (!open && !deletingId) setDriverToDelete(null); }}><DialogContent dir="rtl" className="w-[calc(100%-2rem)] max-w-lg">
+      <DialogTitle className="pl-6 text-right">حذف السائق</DialogTitle>
+      <DialogDescription className="text-right">سيُحذف «{driverToDelete?.driver_name}» من قائمة السائقين. الحمولات المسجلة سابقًا باسمه لا تتغير.</DialogDescription>
+      <div className="flex justify-end gap-2 border-t pt-4">
+        <Button variant="outline" disabled={Boolean(deletingId)} onClick={() => setDriverToDelete(null)}>إلغاء</Button>
+        <Button variant="destructive" className="gap-2" disabled={!canCreate || Boolean(deletingId)} onClick={() => { if (driverToDelete && !deletingId) void removeDriver(driverToDelete); }}>{deletingId ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}حذف</Button>
+      </div>
+    </DialogContent></Dialog>
   </div>;
 }
