@@ -1,15 +1,17 @@
 import { useState, type FormEvent } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Pencil, Save, X, Plus, Trash2 } from "lucide-react";
+import { ListChecks, Network, Pencil, Save, X, Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useDeleteConfirmation } from "@/components/DeleteConfirmationDialog";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { transportCommissionSchema } from "@/lib/transportCommission";
 import type { Tables } from "@/integrations/supabase/types";
 import { TransportLocationSelect } from "@/components/loads/TransportContacts";
+import TransportCommissionMindMap from "@/components/loads/TransportCommissionMindMap";
 
 const emptyRuleForm = { min_weight: "", max_weight: "", amount: "", from_location: "", to_location: "" };
 const ruleFields = [
@@ -61,6 +63,7 @@ export default function TransportCommissionRules({ organizationId, userId, canCr
   const [editing, setEditing] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [activeTab, setActiveTab] = useState("manage");
   const [error, setError] = useState("");
   const { toast } = useToast();
   const client = useQueryClient();
@@ -152,140 +155,166 @@ export default function TransportCommissionRules({ organizationId, userId, canCr
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b pb-4">
         <h2 className="text-xl font-bold">شروط العمولات</h2>
-        <Button
-          type="button"
-          variant="outline"
-          className="gap-2"
-          disabled={!canCreate || saving || Boolean(deletingId)}
-          onClick={() => {
-            setEditing(null);
-            setForm({ ...emptyRuleForm });
-            setError("");
-            document.getElementById("rule-from_location")?.focus();
-          }}
-        >
-          <Plus className="h-4 w-4" />إضافة شرط آخر
-        </Button>
+        {activeTab === "manage" && (
+          <Button
+            type="button"
+            variant="outline"
+            className="gap-2"
+            disabled={!canCreate || saving || Boolean(deletingId)}
+            onClick={() => {
+              setEditing(null);
+              setForm({ ...emptyRuleForm });
+              setError("");
+              document.getElementById("rule-from_location")?.focus();
+            }}
+          >
+            <Plus className="h-4 w-4" />إضافة شرط آخر
+          </Button>
+        )}
       </div>
 
-      <form onSubmit={save} className="space-y-4">
-        <fieldset className="rounded-md border p-4 sm:p-5" disabled={!canCreate || saving}>
-          <legend className="px-2 font-bold">{editing ? "تعديل شرط العمولة" : "تسجيل شرط عمولة"}</legend>
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
-            {ruleFields.map(field => (
-              <div key={field.key} className="min-w-0 space-y-2">
-                <Label htmlFor={`rule-${field.key}`}>{field.label}</Label>
-                {field.key === "from_location" || field.key === "to_location" ? (
-                  <TransportLocationSelect
-                    id={`rule-${field.key}`}
-                    label={field.key === "from_location" ? "من موقع" : "إلى موقع"}
-                    value={form[field.key]}
-                    onChange={name => setForm(prev => ({ ...prev, [field.key]: name }))}
-                    organizationId={organizationId}
-                    userId={userId}
-                    canCreate={canCreate}
-                    disabled={saving}
-                    allLocations
-                  />
-                ) : (
-                  <Input
-                    className="transport-white-field"
-                    id={`rule-${field.key}`}
-                    type="text"
-                    inputMode="decimal"
-                    dir="ltr"
-                    value={form[field.key]}
-                    placeholder={field.key === "max_weight" ? "بدون حد أعلى" : undefined}
-                    onChange={event => setForm(prev => ({ ...prev, [field.key]: event.target.value }))}
-                  />
+      <Tabs dir="rtl" value={activeTab} onValueChange={setActiveTab} className="w-full min-w-0">
+        <TabsList aria-label="أقسام شروط العمولات" className="grid h-auto w-full grid-cols-2 gap-2 bg-muted/60 p-1.5">
+          <TabsTrigger value="manage" className="min-h-11 gap-2 px-3 py-2.5">
+            <ListChecks className="h-4 w-4 shrink-0" />
+            <span>إدارة الشروط</span>
+          </TabsTrigger>
+          <TabsTrigger value="map" className="min-h-11 gap-2 px-3 py-2.5">
+            <Network className="h-4 w-4 shrink-0" />
+            <span>الخريطة الذهنية</span>
+          </TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="manage" className="mt-5 space-y-6">
+          <form onSubmit={save} className="space-y-4">
+            <fieldset className="rounded-md border p-4 sm:p-5" disabled={!canCreate || saving}>
+              <legend className="px-2 font-bold">{editing ? "تعديل شرط العمولة" : "تسجيل شرط عمولة"}</legend>
+              <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+                {ruleFields.map(field => (
+                  <div key={field.key} className="min-w-0 space-y-2">
+                    <Label htmlFor={`rule-${field.key}`}>{field.label}</Label>
+                    {field.key === "from_location" || field.key === "to_location" ? (
+                      <TransportLocationSelect
+                        id={`rule-${field.key}`}
+                        label={field.key === "from_location" ? "من موقع" : "إلى موقع"}
+                        value={form[field.key]}
+                        onChange={name => setForm(prev => ({ ...prev, [field.key]: name }))}
+                        organizationId={organizationId}
+                        userId={userId}
+                        canCreate={canCreate}
+                        disabled={saving}
+                        allLocations
+                      />
+                    ) : (
+                      <Input
+                        className="transport-white-field"
+                        id={`rule-${field.key}`}
+                        type="text"
+                        inputMode="decimal"
+                        dir="ltr"
+                        value={form[field.key]}
+                        placeholder={field.key === "max_weight" ? "بدون حد أعلى" : undefined}
+                        onChange={event => setForm(prev => ({ ...prev, [field.key]: event.target.value }))}
+                      />
+                    )}
+                  </div>
+                ))}
+              </div>
+              <div className="mt-5 flex gap-2">
+                <Button className="gap-2" disabled={saving || rules.isLoading || rules.isError}>
+                  <Save className="h-4 w-4" />حفظ الشرط
+                </Button>
+                {editing && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="icon"
+                    aria-label="إلغاء التعديل"
+                    onClick={() => { setEditing(null); setForm({ ...emptyRuleForm }); }}
+                  >
+                    <X className="h-4 w-4" />
+                  </Button>
                 )}
               </div>
-            ))}
-          </div>
-          <div className="mt-5 flex gap-2">
-            <Button className="gap-2" disabled={saving || rules.isLoading || rules.isError}>
-              <Save className="h-4 w-4" />حفظ الشرط
-            </Button>
-            {editing && (
-              <Button
-                type="button"
-                variant="outline"
-                size="icon"
-                aria-label="إلغاء التعديل"
-                onClick={() => { setEditing(null); setForm({ ...emptyRuleForm }); }}
-              >
-                <X className="h-4 w-4" />
-              </Button>
-            )}
-          </div>
-        </fieldset>
-        {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-      </form>
+            </fieldset>
+            {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+          </form>
 
-      {rules.isLoading ? (
-        <p>جاري التحميل…</p>
-      ) : rules.isError ? (
-        <Button variant="outline" onClick={() => rules.refetch()}>إعادة المحاولة</Button>
-      ) : !rules.data?.length ? (
-        <p className="py-8 text-center text-muted-foreground">لا توجد شروط عمولة مسجلة</p>
-      ) : (
-        <div className="space-y-3" aria-label="تفاصيل شروط العمولات">
-          {rules.data.map(rule => (
-            <article key={rule.id} className="rounded-md border bg-card p-4">
-              <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-                <div>
-                  <p className="text-xs font-semibold text-muted-foreground">من موقع</p>
-                  <p className="mt-1 break-words font-semibold">{rule.from_location ?? "أي موقع"}</p>
-                </div>
-                <div>
-                  <p className="text-xs font-semibold text-muted-foreground">إلى موقع</p>
-                  <p className="mt-1 break-words font-semibold">{rule.to_location ?? "أي موقع"}</p>
-                </div>
-                <div>
-                  <p className="text-xs font-semibold text-muted-foreground">شرط الوزن</p>
-                  <p className="mt-1 font-semibold">{weightCondition(rule)}</p>
-                </div>
-                <div>
-                  <p className="text-xs font-semibold text-muted-foreground">عمولة السائق</p>
-                  <p className="mt-1 font-bold text-primary">{rule.amount.toLocaleString("en-US")} ريال</p>
-                </div>
-              </div>
-              <div className="mt-4 flex items-center justify-end gap-2 border-t pt-3">
-                <Button
-                  size="icon"
-                  variant="outline"
-                  disabled={!canCreate || Boolean(deletingId)}
-                  title="تعديل الشرط"
-                  aria-label={`تعديل شرط ${rule.min_weight}`}
-                  onClick={() => {
-                    setEditing(rule.id);
-                    setError("");
-                    setForm({
-                      min_weight: String(rule.min_weight),
-                      max_weight: rule.max_weight === null ? "" : String(rule.max_weight),
-                      amount: String(rule.amount),
-                      from_location: rule.from_location ?? "",
-                      to_location: rule.to_location ?? "",
-                    });
-                  }}
-                >
-                  <Pencil className="h-4 w-4" />
-                </Button>
-                <Button
-                  size="icon"
-                  variant="outline"
-                  disabled={!canCreate || Boolean(deletingId)}
-                  title="حذف الشرط"
-                  aria-label={`حذف شرط ${rule.min_weight}`}
-                  onClick={() => confirmDelete(rule)}
-                >
-                  <Trash2 className="h-4 w-4 text-destructive" />
-                </Button>
-              </div>
-            </article>
-          ))}
-        </div>
-      )}
+          {rules.isLoading ? (
+            <p>جاري التحميل…</p>
+          ) : rules.isError ? (
+            <Button variant="outline" onClick={() => rules.refetch()}>إعادة المحاولة</Button>
+          ) : !rules.data?.length ? (
+            <p className="py-8 text-center text-muted-foreground">لا توجد شروط عمولة مسجلة</p>
+          ) : (
+            <div className="space-y-3" aria-label="تفاصيل شروط العمولات">
+              {rules.data.map(rule => (
+                <article key={rule.id} className="rounded-md border bg-card p-4">
+                  <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                    <div>
+                      <p className="text-xs font-semibold text-muted-foreground">من موقع</p>
+                      <p className="mt-1 break-words font-semibold">{rule.from_location ?? "أي موقع"}</p>
+                    </div>
+                    <div>
+                      <p className="text-xs font-semibold text-muted-foreground">إلى موقع</p>
+                      <p className="mt-1 break-words font-semibold">{rule.to_location ?? "أي موقع"}</p>
+                    </div>
+                    <div>
+                      <p className="text-xs font-semibold text-muted-foreground">شرط الوزن</p>
+                      <p className="mt-1 font-semibold">{weightCondition(rule)}</p>
+                    </div>
+                    <div>
+                      <p className="text-xs font-semibold text-muted-foreground">عمولة السائق</p>
+                      <p className="mt-1 font-bold text-primary">{rule.amount.toLocaleString("en-US")} ريال</p>
+                    </div>
+                  </div>
+                  <div className="mt-4 flex items-center justify-end gap-2 border-t pt-3">
+                    <Button
+                      size="icon"
+                      variant="outline"
+                      disabled={!canCreate || Boolean(deletingId)}
+                      title="تعديل الشرط"
+                      aria-label={`تعديل شرط ${rule.min_weight}`}
+                      onClick={() => {
+                        setEditing(rule.id);
+                        setError("");
+                        setForm({
+                          min_weight: String(rule.min_weight),
+                          max_weight: rule.max_weight === null ? "" : String(rule.max_weight),
+                          amount: String(rule.amount),
+                          from_location: rule.from_location ?? "",
+                          to_location: rule.to_location ?? "",
+                        });
+                      }}
+                    >
+                      <Pencil className="h-4 w-4" />
+                    </Button>
+                    <Button
+                      size="icon"
+                      variant="outline"
+                      disabled={!canCreate || Boolean(deletingId)}
+                      title="حذف الشرط"
+                      aria-label={`حذف شرط ${rule.min_weight}`}
+                      onClick={() => confirmDelete(rule)}
+                    >
+                      <Trash2 className="h-4 w-4 text-destructive" />
+                    </Button>
+                  </div>
+                </article>
+              ))}
+            </div>
+          )}
+        </TabsContent>
+
+        <TabsContent value="map" className="mt-5">
+          <TransportCommissionMindMap
+            rules={(rules.data ?? []).map(rule => ({ ...rule, condition: weightCondition(rule) }))}
+            loading={rules.isLoading}
+            error={rules.isError}
+            onRetry={() => { void rules.refetch(); }}
+          />
+        </TabsContent>
+      </Tabs>
       <DeleteDialog />
     </div>
   );
