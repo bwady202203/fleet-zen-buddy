@@ -9,7 +9,25 @@ test("a driver registered only in the transport directory is kept", () => {
   expect(mergeDriverNames(["محمد"], [])).toEqual(["محمد"]);
 });
 
-import { driverInputError, parseDriverPaste, removeSelectedDrivers } from "./transportDrivers";
+import { driverInputError, parseDriverPaste, removeSelectedDrivers, validateDriverSheet } from "./transportDrivers";
+
+test("sheet edits and new drivers cannot duplicate an unchanged driver's name", () => {
+  expect(validateDriverSheet([
+    { name: "أحمد", vehicle_number: "001", vehicle_type: "تريلا" },
+    { name: " أحمد ", vehicle_number: "002", vehicle_type: "قلاب" },
+    { name: "خالد", vehicle_number: "003", vehicle_type: "" },
+  ])).toEqual(["هذا السائق مسجل بالفعل", "هذا السائق مسجل بالفعل", null]);
+});
+
+test("existing duplicate drivers do not block editing another driver, but a changed name cannot join them", () => {
+  const rows = [
+    { name: "شوكت", vehicle_number: "", vehicle_type: "" },
+    { name: "شوكت", vehicle_number: "", vehicle_type: "" },
+    { name: "خالد", vehicle_number: "123", vehicle_type: "تريلا" },
+  ];
+  expect(validateDriverSheet(rows, [false, false, true])).toEqual([null, null, null]);
+  expect(validateDriverSheet([...rows.slice(0, 2), { ...rows[2], name: "شوكت" }], [false, false, true])).toEqual([null, null, "هذا السائق مسجل بالفعل"]);
+});
 
 test("bulk deletion removes only confirmed drivers once and keeps failed IDs for retry", async () => {
   const called = [];

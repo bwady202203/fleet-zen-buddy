@@ -39,6 +39,12 @@ export function driverInputError(input: DriverInput, takenKeys: Set<string>): st
   return null;
 }
 
+/** Validate changed rows against the final sheet; unchanged legacy duplicates do not block other edits. */
+export function validateDriverSheet(rows: DriverInput[], changed: boolean[] = rows.map(() => true)): (string | null)[] {
+  const cleaned = rows.map(cleanDriverInput);
+  return cleaned.map((row, index) => changed[index] ? driverInputError(row, new Set(cleaned.filter((_, other) => other !== index).map(other => driverKey(other.name)))) : null);
+}
+
 const HEADER_CELLS = new Set(["الاسم", "اسم السائق", "السائق", "name", "driver", "driver name"]);
 
 /** Reads rows copied from Excel (name, vehicle number, vehicle type per line) and separates the ones that cannot be added. */

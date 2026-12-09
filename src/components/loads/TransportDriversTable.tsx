@@ -11,6 +11,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { cleanDriverInput, driverInputError, driverKey, DRIVER_LIMITS, parseDriverPaste, removeSelectedDrivers, type DriverInput } from "@/lib/transportDrivers";
+import TransportDriversSheet from "./TransportDriversSheet";
 
 export type TransportDriver = { id: string; driver_name: string; vehicle_number: string | null; vehicle_type: string | null; is_hidden: boolean };
 const driversKey = (organizationId: string | null) => ["transport-samman-drivers", organizationId];
@@ -54,7 +55,8 @@ export default function TransportDriversTable({ organizationId, canCreate }: { o
   const { toast } = useToast();
   const [driversToDelete, setDriversToDelete] = useState<TransportDriver[]>([]);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
-  useEffect(() => { setSelectedIds(new Set()); setDriversToDelete([]); }, [organizationId]);
+  const [sheetEditing, setSheetEditing] = useState(false);
+  useEffect(() => { setSelectedIds(new Set()); setDriversToDelete([]); setSheetEditing(false); }, [organizationId]);
   const [search, setSearch] = useState("");
   const [editing, setEditing] = useState<TransportDriver | "new" | null>(null);
   const [form, setForm] = useState<DriverInput>({ ...emptyDriver });
@@ -77,6 +79,18 @@ export default function TransportDriversTable({ organizationId, canCreate }: { o
   });
   const pasted = useMemo(() => parseDriverPaste(pasteText, visible.map(row => row.driver_name)), [pasteText, visible]);
   const refresh = () => client.invalidateQueries({ queryKey: driversKey(organizationId) });
+
+  async function saveSheetRow(id: string | null, input: DriverInput): Promise<string> {
+    if (!organizationId || !canCreate) throw new Error("not authorized");
+    const hidden = !id ? all.find(row => row.is_hidden && driverKey(row.driver_name) === driverKey(input.name)) : undefined;
+    const targetId = id ?? hidden?.id;
+    const values = { driver_name: input.name, vehicle_number: input.vehicle_number || null, vehicle_type: input.vehicle_type || null };
+    const result = targetId
+      ? await supabase.from("samman_drivers").update({ ...values, ...(hidden ? { is_hidden: false } : {}) }).eq("id", targetId).eq("organization_id", organizationId).select("id").single()
+      : await supabase.from("samman_drivers").insert({ ...values, organization_id: organizationId }).select("id").single();
+    if (result.error) throw result.error;
+    return result.data.id;
+  }
 
   function openForm(row: TransportDriver | "new") {
     setEditing(row); setFormError("");
@@ -152,11 +166,13 @@ export default function TransportDriversTable({ organizationId, canCreate }: { o
     <div className="flex flex-wrap items-center justify-between gap-3 border-b pb-4">
       <h2 className="text-xl font-bold">السائقين <span className="text-sm font-normal text-muted-foreground">({visible.length})</span></h2>
       <div className="flex flex-wrap gap-2">
-        <Button variant="destructive" className="gap-2" disabled={!canCreate || !selected.length || Boolean(deletingId)} onClick={() => setDriversToDelete(selected)}><Trash2 className="h-4 w-4" />حذف المحدد ({selected.length})</Button>
-        <Button variant="outline" className="gap-2" disabled={!canCreate || drivers.isLoading} onClick={() => setPasteOpen(true)}><ClipboardPaste className="h-4 w-4" />لصق من إكسل</Button>
-        <Button className="gap-2" disabled={!canCreate || drivers.isLoading} onClick={() => openForm("new")}><Plus className="h-4 w-4" />إضافة سائق</Button>
+        <Button size="icon" variant="outline" title="تحرير كل الحقول" aria-label="تحرير كل حقول جدول السائقين" disabled={!canCreate || drivers.isLoading || drivers.isError || Boolean(deletingId) || sheetEditing} onClick={() => setSheetEditing(true)}><Pencil className="h-4 w-4" /></Button>
+        <Button variant="destructive" className="gap-2" disabled={!canCreate || !selected.length || Boolean(deletingId) || sheetEditing} onClick={() => setDriversToDelete(selected)}><Trash2 className="h-4 w-4" />حذف المحدد ({selected.length})</Button>
+        <Button variant="outline" className="gap-2" disabled={!canCreate || drivers.isLoading || sheetEditing} onClick={() => setPasteOpen(true)}><ClipboardPaste className="h-4 w-4" />لصق من إكسل</Button>
+        <Button className="gap-2" disabled={!canCreate || drivers.isLoading || sheetEditing} onClick={() => openForm("new")}><Plus className="h-4 w-4" />إضافة سائق</Button>
       </div>
     </div>
+    {sheetEditing ? <TransportDriversSheet key={organizationId} drivers={visible} onSaveRow={saveSheetRow} onRefresh={refresh} onClose={() => { setSheetEditing(false); setSearch(""); }} /> : <>
     <div className="relative"><Search className="absolute right-3 top-4 h-4 w-4 text-muted-foreground" /><Input aria-label="بحث في السائقين" placeholder="البحث بالاسم أو رقم السيارة أو نوع المركبة" className="transport-white-field pr-9" value={search} onChange={event => setSearch(event.target.value)} /></div>
     {selected.length > 0 && <div className="flex items-center gap-3"><span className="text-sm">المحدد: {selected.length}</span><Button variant="ghost" size="sm" disabled={Boolean(deletingId)} onClick={() => setSelectedIds(new Set())}>إلغاء التحديد</Button></div>}
     {drivers.isLoading ? <p>جاري التحميل…</p> : drivers.isError ? <Button variant="outline" onClick={() => drivers.refetch()}>إعادة المحاولة</Button> : !shown.length ? <p className="py-10 text-center text-muted-foreground">لا يوجد سائقون مطابقون</p> :
@@ -178,6 +194,7 @@ export default function TransportDriversTable({ organizationId, canCreate }: { o
           <Button size="icon" variant="ghost" className="text-destructive hover:text-destructive" title="حذف" aria-label={`حذف ${row.driver_name}`} disabled={!canCreate || Boolean(deletingId)} onClick={() => setDriversToDelete([row])}>{deletingId === row.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}</Button>
         </div></TableCell>
       </TableRow>)}</TableBody></Table></div>}
+    </>}
 
     <Dialog open={Boolean(editing)} onOpenChange={open => { if (!open && !saving) setEditing(null); }}><DialogContent dir="rtl" className="w-[calc(100%-2rem)] max-w-lg" aria-describedby={undefined}>
       <DialogTitle className="pl-6 text-right">{editing === "new" ? "إضافة سائق" : "تعديل بيانات السائق"}</DialogTitle>
