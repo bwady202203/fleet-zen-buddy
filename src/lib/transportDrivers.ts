@@ -29,6 +29,15 @@ const clean = (value: unknown) => String(value ?? "").trim().replace(/\s+/g, " "
 export const driverKey = (name: unknown) => clean(name).toLocaleLowerCase("ar");
 export const cleanDriverInput = (raw: Partial<DriverInput>): DriverInput => ({ name: clean(raw.name), vehicle_number: clean(raw.vehicle_number), vehicle_type: clean(raw.vehicle_type) });
 
+/** Vehicle number registered for the chosen driver: visible records win, "" when none is recorded, null when the driver is not in the directory. */
+export function driverVehicleNumber(drivers: { driver_name: string; vehicle_number: string | null; is_hidden?: boolean }[], name: string): string | null {
+  const key = driverKey(name);
+  if (!key) return null;
+  const matches = drivers.filter(row => driverKey(row.driver_name) === key).sort((a, b) => Number(Boolean(a.is_hidden)) - Number(Boolean(b.is_hidden)));
+  if (!matches.length) return null;
+  return clean(matches.find(row => clean(row.vehicle_number))?.vehicle_number);
+}
+
 /** Returns why a driver cannot be saved, or null. `takenKeys` holds the keys of the other listed drivers. */
 export function driverInputError(input: DriverInput, takenKeys: Set<string>): string | null {
   if (!input.name) return "اسم السائق مطلوب";

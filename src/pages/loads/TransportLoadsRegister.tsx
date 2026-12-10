@@ -14,6 +14,7 @@ import { usePermissions } from "@/contexts/PermissionsContext";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { emptyTransportLoad, transportLoadFields, transportLoadSchema, type TransportLoadForm } from "@/lib/transportLoads";
+import { driverVehicleNumber } from "@/lib/transportDrivers";
 import { TransportContactDialog, TransportLocationSelect, useTransportContacts, useTransportDriverNames, type ContactKind } from "@/components/loads/TransportContacts";
 import { TransportLoadPreview, TransportLoadPrintPortal, type TransportLoad, type TransportLoadDocumentData } from "@/components/loads/TransportLoadDocument";
 
@@ -137,7 +138,7 @@ export default function TransportLoadsRegister() {
                   <option value="">{clients.isLoading ? "جاري تحميل العملاء…" : "اختر العميل"}</option>
                   {form.client_name && !(clients.data ?? []).some(row => row.name === form.client_name) && <option value={form.client_name}>{form.client_name}</option>}
                   {(clients.data ?? []).map(row => <option key={row.id} value={row.name}>{row.name}</option>)}
-                </select> : field.key === "driver_name" ? <select id="transport-driver_name" className="transport-white-field min-w-0 w-full rounded-md border bg-background px-3 text-sm" dir="rtl" value={form.driver_name} disabled={saving || !canCreate || drivers.isLoading || drivers.isError} aria-invalid={Boolean(errors.driver_name)} onChange={event => { setForm(prev => ({ ...prev, driver_name: event.target.value })); setErrors(prev => ({ ...prev, driver_name: "" })); }}>
+                </select> : field.key === "driver_name" ? <select id="transport-driver_name" className="transport-white-field min-w-0 w-full rounded-md border bg-background px-3 text-sm" dir="rtl" value={form.driver_name} disabled={saving || !canCreate || drivers.isLoading || drivers.isError} aria-invalid={Boolean(errors.driver_name)} onChange={event => { const name = event.target.value; setForm(prev => ({ ...prev, driver_name: name, vehicle_number: driverVehicleNumber(drivers.all, name) ?? "" })); setErrors(prev => ({ ...prev, driver_name: "", vehicle_number: "" })); }}>
                   <option value="">{drivers.isLoading ? "جاري تحميل السائقين…" : "اختر السائق"}</option>
                   {form.driver_name && !drivers.names.includes(form.driver_name) && <option value={form.driver_name}>{form.driver_name}</option>}
                   {drivers.names.map(driverName => <option key={driverName} value={driverName}>{driverName}</option>)}
@@ -167,7 +168,7 @@ export default function TransportLoadsRegister() {
         </TabsContent>
       </Tabs>}
     </main>
-    {kind && <TransportContactDialog kind={kind} onClose={() => setKind(null)} organizationId={currentOrganizationId} userId={user?.id} canCreate={canCreate} onSelect={view === "register" ? (name, selectedKind) => setForm(prev => ({ ...prev, [selectedKind === "supplier" ? "supplier_name" : "driver_name"]: name })) : undefined} />}
+    {kind && <TransportContactDialog kind={kind} onClose={() => setKind(null)} organizationId={currentOrganizationId} userId={user?.id} canCreate={canCreate} onSelect={view === "register" ? (name, selectedKind) => setForm(prev => selectedKind === "supplier" ? { ...prev, supplier_name: name } : { ...prev, driver_name: name, vehicle_number: driverVehicleNumber(drivers.all, name) ?? prev.vehicle_number }) : undefined} />}
     <Dialog open={Boolean(preview)} onOpenChange={open => { if (!open) setPreview(null); }}><DialogContent className="w-[calc(100%-1rem)] max-w-4xl max-h-[90dvh] overflow-y-auto p-3 sm:p-5" dir="rtl" aria-describedby={undefined}><div className="flex flex-wrap items-center justify-between gap-3 pr-7"><DialogTitle>معاينة حمولة النقل</DialogTitle><Button className="gap-2" disabled={!preview || !company.data} onClick={() => { if (preview) print(preview); }}><Printer className="h-4 w-4" />طباعة A4</Button></div>{preview && <TransportLoadPreview load={preview} company={company.data ?? ""} />}</DialogContent></Dialog>
     {printing && <TransportLoadPrintPortal load={printing} company={company.data ?? ""} />}
   </div>;

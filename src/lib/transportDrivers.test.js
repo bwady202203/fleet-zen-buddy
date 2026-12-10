@@ -60,3 +60,16 @@ test("a driver needs a name and cannot take another driver's name", () => {
   expect(driverInputError({ ...input, name: "Ali" }, new Set(["ali"]))).toBe("هذا السائق مسجل بالفعل");
   expect(driverInputError({ ...input, name: "Ali" }, new Set())).toBeNull();
 });
+
+test("choosing a driver gives the vehicle number registered on the drivers screen", async () => {
+  const { driverVehicleNumber } = await import("./transportDrivers");
+  const drivers = [
+    { driver_name: "شوكت", vehicle_number: null, is_hidden: true },
+    { driver_name: "أحمد  علي", vehicle_number: " 1234 ", is_hidden: false },
+    { driver_name: "خالد", vehicle_number: null, is_hidden: false },
+  ];
+  expect(driverVehicleNumber(drivers, "أحمد علي")).toBe("1234");
+  expect(driverVehicleNumber(drivers, "خالد")).toBe("");
+  expect(driverVehicleNumber(drivers, "غير مسجل")).toBeNull();
+  expect(driverVehicleNumber(drivers, "")).toBeNull();
+});
