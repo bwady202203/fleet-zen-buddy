@@ -62,7 +62,7 @@ const LoadInvoices = () => {
     const [invoicesRes, companiesRes, suppliersRes, settingsRes] = await Promise.all([
       supabase
         .from('load_invoices')
-        .select('*, companies(name, tax_number, commercial_registration, address, phone), load_invoice_items(*, loads(load_number, load_types(name)))')
+        .select('*, companies(name, tax_number, commercial_registration, address, phone), supplier:suppliers(*), load_invoice_items(*, loads(load_number, load_types(name)))')
         .order('created_at', { ascending: false }),
       supabase.from('companies').select('*').eq('is_active', true),
       supabase.from('suppliers').select('*, name_en').eq('is_active', true),
@@ -495,30 +495,10 @@ const LoadInvoices = () => {
     }
   };
 
-  const handleViewInvoice = async (invoice: any) => {
+  const handleViewInvoice = (invoice: any) => {
+    // Open from the loaded invoice immediately; a slow supplier request must not block viewing.
     setSelectedInvoice(invoice);
-    setSelectedSupplier(null);
-    
-    // Load supplier if exists
-    if (invoice.supplier_id) {
-      const { data: supplierData } = await supabase
-        .from('suppliers')
-        .select('*')
-        .eq('id', invoice.supplier_id)
-        .maybeSingle();
-      if (supplierData) setSelectedSupplier(supplierData);
-    }
-    
-    // Load company settings if not loaded
-    if (!companySettings) {
-      const { data } = await supabase
-        .from('company_settings')
-        .select('*')
-        .limit(1)
-        .maybeSingle();
-      if (data) setCompanySettings(data);
-    }
-    
+    setSelectedSupplier(invoice.supplier || suppliers.find(supplier => supplier.id === invoice.supplier_id) || null);
     setViewDialogOpen(true);
   };
 
