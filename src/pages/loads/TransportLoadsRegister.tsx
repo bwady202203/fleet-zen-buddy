@@ -15,7 +15,7 @@ import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { emptyTransportLoad, transportLoadFields, transportLoadSchema, type TransportLoadForm } from "@/lib/transportLoads";
 import { TransportContactDialog, TransportLocationSelect, useTransportContacts, useTransportDriverNames, type ContactKind } from "@/components/loads/TransportContacts";
-import { TransportLoadPreview, TransportLoadPrintPortal, type TransportLoad } from "@/components/loads/TransportLoadDocument";
+import { TransportLoadPreview, TransportLoadPrintPortal, type TransportLoad, type TransportLoadDocumentData } from "@/components/loads/TransportLoadDocument";
 
 import TransportCommissionRules, { useTransportCommissionRules } from "@/components/loads/TransportCommissionRules";
 import { calculateTransportCommission } from "@/lib/transportCommission";
@@ -36,9 +36,9 @@ export default function TransportLoadsRegister() {
   const [view, setView] = useState<View>("register");
   const [kind, setKind] = useState<ContactKind | null>(null);
   const [contactSearch, setContactSearch] = useState("");
-  const [preview, setPreview] = useState<TransportLoad | null>(null);
+  const [preview, setPreview] = useState<TransportLoadDocumentData | null>(null);
   const [savedLoad, setSavedLoad] = useState<TransportLoad | null>(null);
-  const [printing, setPrinting] = useState<TransportLoad | null>(null);
+  const [printing, setPrinting] = useState<TransportLoadDocumentData | null>(null);
   const canView = hasPermission("loads", "view");
   const canCreate = hasPermission("loads", "create");
   const enabled = canView && !permissionsLoading;
@@ -70,7 +70,8 @@ export default function TransportLoadsRegister() {
     document.fonts.ready.then(() => requestAnimationFrame(() => requestAnimationFrame(() => { if (!cancelled) window.print(); })));
     return () => { cancelled = true; window.removeEventListener("afterprint", cleanup); };
   }, [printing]);
-  function print(load: TransportLoad) {
+  const draftDocument: TransportLoadDocumentData = { ...form, commission: calculatedCommission, delivery_weight: form.delivery_weight.replace(/,/g, "."), isDraft: true };
+  function print(load: TransportLoadDocumentData) {
     if (!company.data) { toast({ title: "انتظر تحميل بيانات الشركة ثم أعد المحاولة", variant: "destructive" }); return; }
     setPrinting(load);
   }
@@ -96,6 +97,7 @@ export default function TransportLoadsRegister() {
       }).select("*").single();
       if (error) throw error;
       setSavedLoad(saved);
+      setPreview(saved);
       setForm({ ...emptyTransportLoad }); setPage(0);
       await queryClient.invalidateQueries({ queryKey: ["transport-loads"] });
       await queryClient.invalidateQueries({ queryKey: ["transport-driver-report"] });
@@ -120,7 +122,7 @@ export default function TransportLoadsRegister() {
         <TabsList aria-label="تبويبات حمولات النقل" className="transport-top-tabs grid h-auto w-full grid-cols-2 gap-2 bg-transparent p-0 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-7">{views.map(item => <TabsTrigger key={item.key} value={item.key} className="transport-top-tab min-h-14 min-w-0 gap-2 rounded-md border px-2 py-3 sm:px-4"><item.icon className="h-5 w-5 shrink-0" /><span className="whitespace-normal text-center leading-5">{item.label}</span></TabsTrigger>)}</TabsList>
         <TabsContent value={view} className="mt-7 min-w-0">
         <section className="transport-workspace-content min-w-0 py-5 sm:py-6">
-          {view === "register" && <form onSubmit={save} noValidate className="space-y-6"><div className="transport-section-heading flex items-center gap-3 border-b pb-4"><Truck className="h-5 w-5 text-primary" /><h2 className="text-xl font-bold">تسجيل حمولة نقل</h2></div>
+          {view === "register" && <form onSubmit={save} noValidate className="transport-registration-form space-y-6"><div className="transport-section-heading flex flex-wrap items-center justify-between gap-3 border-b pb-4"><div className="flex items-center gap-3"><Truck className="h-5 w-5 text-primary" /><h2 className="text-xl font-bold">تسجيل حمولة نقل</h2></div><div className="flex gap-2"><Button type="button" variant="outline" className="gap-2" disabled={saving || !company.data} onClick={() => setPreview(draftDocument)}><Eye className="h-5 w-5" />معاينة</Button><Button type="button" variant="outline" className="gap-2" disabled={saving || !company.data} onClick={() => print(draftDocument)}><Printer className="h-5 w-5" />طباعة</Button></div></div>
             {[
               { title: "بيانات المورد والسائق", keys: ["supplier_name", "driver_name", "vehicle_number", "invoice_number", "from_location", "to_location"] },
               { title: "الوزن والتواريخ والعمولة", keys: ["delivery_weight", "loading_date", "delivery_date", "commission"] },
@@ -158,7 +160,7 @@ export default function TransportLoadsRegister() {
       </Tabs>}
     </main>
     {kind && <TransportContactDialog kind={kind} onClose={() => setKind(null)} organizationId={currentOrganizationId} userId={user?.id} canCreate={canCreate} onSelect={view === "register" ? (name, selectedKind) => setForm(prev => ({ ...prev, [selectedKind === "supplier" ? "supplier_name" : "driver_name"]: name })) : undefined} />}
-    <Dialog open={Boolean(preview)} onOpenChange={open => { if (!open) setPreview(null); }}><DialogContent className="w-[calc(100%-1rem)] max-w-4xl max-h-[90dvh] overflow-y-auto p-3 sm:p-5" dir="rtl" aria-describedby={undefined}><div className="flex flex-wrap items-center justify-between gap-3 pl-7"><DialogTitle>معاينة حمولة النقل</DialogTitle><Button className="gap-2" disabled={!preview || !company.data} onClick={() => { if (preview) print(preview); }}><Printer className="h-4 w-4" />طباعة A4</Button></div>{preview && <TransportLoadPreview load={preview} company={company.data ?? ""} />}</DialogContent></Dialog>
+    <Dialog open={Boolean(preview)} onOpenChange={open => { if (!open) setPreview(null); }}><DialogContent className="w-[calc(100%-1rem)] max-w-4xl max-h-[90dvh] overflow-y-auto p-3 sm:p-5" dir="rtl" aria-describedby={undefined}><div className="flex flex-wrap items-center justify-between gap-3 pr-7"><DialogTitle>معاينة حمولة النقل</DialogTitle><Button className="gap-2" disabled={!preview || !company.data} onClick={() => { if (preview) print(preview); }}><Printer className="h-4 w-4" />طباعة A4</Button></div>{preview && <TransportLoadPreview load={preview} company={company.data ?? ""} />}</DialogContent></Dialog>
     {printing && <TransportLoadPrintPortal load={printing} company={company.data ?? ""} />}
   </div>;
 }
