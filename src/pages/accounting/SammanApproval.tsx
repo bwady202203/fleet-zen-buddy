@@ -90,7 +90,7 @@ export default function SammanApproval() {
     setDraft(next);
   };
   const search = async () => {
-    if (!currentOrganizationId || !invoice.trim()) { toast.error("أدخل رقم الفاتورة"); return; }
+    if (!currentOrganizationId || !invoice.trim()) { toast.error("أدخل رقم الفاتورة أو المستند"); return; }
     setBusy(true); setSelected(null); setMatches([]);
     try {
       const rows = await findSammanInvoices(currentOrganizationId, invoice);
@@ -129,11 +129,11 @@ export default function SammanApproval() {
         <li><Link className="text-primary underline" to="/samman/approved-shipments">٣ — الشحنات المعتمدة</Link></li>
       </ol>
       <form className="flex flex-wrap items-end gap-3" onSubmit={(event) => { event.preventDefault(); search(); }}>
-        <div className="min-w-0 flex-1 space-y-2"><Label htmlFor="invoice-lookup">رقم الفاتورة</Label>
-          <Input id="invoice-lookup" value={invoice} onChange={(e) => setInvoice(e.target.value)} placeholder="رقم الفاتورة" /></div>
+        <div className="min-w-0 flex-1 space-y-2"><Label htmlFor="invoice-lookup">رقم الفاتورة أو المستند</Label>
+          <Input id="invoice-lookup" value={invoice} onChange={(e) => setInvoice(e.target.value)} placeholder="مثال: INV-00000013 أو 8208" /></div>
         <Button disabled={busy || !currentOrganizationId} type="submit" className="gap-2"><Search className="h-4 w-4" />{busy ? "جارٍ المعالجة…" : "استدعاء الشحنة"}</Button>
       </form>
-      {searched && !matches.length && <p role="status" className="border-y py-6 text-center text-muted-foreground">لا توجد شحنة برقم هذه الفاتورة</p>}
+      {searched && !matches.length && <p role="status" className="border-y py-6 text-center text-muted-foreground">لا توجد شحنة برقم الفاتورة أو المستند المدخل</p>}
       {matches.length > 1 && <section className="space-y-2"><h2 className="font-bold">الشحنات المطابقة ({matches.length})</h2>
         <div className="flex flex-wrap gap-2">{matches.map((row) => <Button key={row.id} variant={row.id === selected?.id ? "default" : "outline"} onClick={() => selectShipment(row)}>
           مستند {row.document_number} — {row.client_name || "بدون عميل"} — {row.approval_status === "approved" ? "معتمدة" : "بانتظار الاعتماد"}

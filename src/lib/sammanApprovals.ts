@@ -1,14 +1,17 @@
 import { supabase } from "@/integrations/supabase/client";
 import { mapShipment } from "@/lib/sammanData";
+import { sammanInvoiceLookupFilter } from "@/lib/sammanInvoiceLookup";
 
 const db = supabase as any;
 const select = "*, material:samman_material_types(name), client:samman_clients(name), driver:samman_drivers(driver_name), supplier:samman_suppliers(name), company:samman_companies(name)";
 
 export async function findSammanInvoices(orgId: string, invoice: string) {
+  const filter = sammanInvoiceLookupFilter(invoice);
+  if (!filter) return [];
   const rows: any[] = [];
   for (let offset = 0; ; offset += 1000) {
     const { data, error } = await db.from("samman_shipments").select(select)
-      .eq("organization_id", orgId).eq("invoice_number", invoice.trim())
+      .eq("organization_id", orgId).or(filter)
       .order("document_number", { ascending: false }).order("id").range(offset, offset + 999);
     if (error) throw error;
     rows.push(...(data || []));
