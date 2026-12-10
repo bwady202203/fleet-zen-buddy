@@ -20,9 +20,11 @@ export const transportLoadSchema = z.object({
   loading_date: date,
   from_location: optionalText,
   to_location: optionalText,
+  client_name: optionalText.pipe(z.string().max(100, "اسم العميل طويل").nullable()),
 });
 
 export const transportLoadFields = [
+  { key: "client_name", label: "العميل", type: "text" },
   { key: "supplier_name", label: "المورد", type: "text" },
   { key: "commission", label: "عمولة", type: "decimal" },
   { key: "delivery_weight", label: "وزن التسليم", type: "decimal" },
@@ -39,5 +41,5 @@ export type TransportLoadForm = Record<(typeof transportLoadFields)[number]["key
 export const emptyTransportLoad: TransportLoadForm = {
   supplier_name: "", commission: "", delivery_weight: "", driver_name: "",
   vehicle_number: "", invoice_number: "", delivery_date: "", loading_date: "",
-  from_location: "", to_location: "",
+  from_location: "", to_location: "", client_name: "",
 };

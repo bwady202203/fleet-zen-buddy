@@ -2,3 +2,4 @@ Transport drivers are the shared samman_drivers rows (name, vehicle number, vehi
 Single and bulk transport-driver removal share the same per-driver shipment check; bulk deletion retains failed IDs for retry and never repeats successful removals.
 TransportDriversSheet keeps raw drafts separate from saved drivers, validates the final name set before saving only changed rows, and checkpoints successes so partial retries cannot duplicate new drivers.
 TransportLoadDocument keeps one bordered 180×266mm content area for preview and isolated A4 printing; transportLoadQR serializes its exact data locally without public links, so paper geometry and QR values remain identical on reprints.
+Transport clients and their free-text service/product prices live in transport_clients and transport_client_prices, separate from Samman clients by the owner's choice; loads snapshot client_name as text so renaming or deleting a client never rewrites saved loads.

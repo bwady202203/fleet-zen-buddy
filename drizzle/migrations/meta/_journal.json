@@ -281,6 +281,20 @@
       "when": 1796805158181,
       "tag": "0039_samman_drivers_vehicle_type",
       "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1796891987478,
+      "tag": "0040_transport_clients_and_prices",
+      "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1796892026735,
+      "tag": "0041_transport_clients_policy_performance",
+      "breakpoints": true
     }
   ]
 }

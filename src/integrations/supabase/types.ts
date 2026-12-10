@@ -4979,6 +4979,106 @@ export type Database = {
           },
         ]
       }
+      transport_client_prices: {
+        Row: {
+          client_id: string
+          created_at: string
+          created_by: string
+          id: string
+          item_name: string
+          organization_id: string
+          price: number
+          unit: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          client_id: string
+          created_at?: string
+          created_by?: string
+          id?: string
+          item_name: string
+          organization_id: string
+          price: number
+          unit?: string | null
+          updated_at?: string
+        }
+        Update: {
+          client_id?: string
+          created_at?: string
+          created_by?: string
+          id?: string
+          item_name?: string
+          organization_id?: string
+          price?: number
+          unit?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "transport_client_prices_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "transport_clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "transport_client_prices_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      transport_clients: {
+        Row: {
+          address: string | null
+          created_at: string
+          created_by: string
+          id: string
+          name: string
+          notes: string | null
+          organization_id: string
+          phone: string | null
+          tax_number: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          address?: string | null
+          created_at?: string
+          created_by?: string
+          id?: string
+          name: string
+          notes?: string | null
+          organization_id: string
+          phone?: string | null
+          tax_number?: string | null
+          updated_at?: string
+        }
+        Update: {
+          address?: string | null
+          created_at?: string
+          created_by?: string
+          id?: string
+          name?: string
+          notes?: string | null
+          organization_id?: string
+          phone?: string | null
+          tax_number?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "transport_clients_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       transport_commission_rules: {
         Row: {
           amount: number
@@ -5062,6 +5162,7 @@ export type Database = {
       }
       transport_loads: {
         Row: {
+          client_name: string | null
           commission: number
           created_at: string
           created_by: string
@@ -5079,6 +5180,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          client_name?: string | null
           commission: number
           created_at?: string
           created_by?: string
@@ -5095,6 +5197,7 @@ export type Database = {
           vehicle_number: string
         }
         Update: {
+          client_name?: string | null
           commission?: number
           created_at?: string
           created_by?: string
