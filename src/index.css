@@ -2,6 +2,87 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Home navigation: larger symbols, engraved edges and restrained movement. */
+.dashboard-home {
+  --home-fleet: 192 82% 38%;
+  --home-hr: 347 77% 47%;
+  --home-favorite: 38 88% 38%;
+  --home-samman: 270 65% 52%;
+  --home-clients: 174 72% 32%;
+  --home-tile-shadow: 0 8px 22px -15px hsl(var(--foreground) / .25);
+  --home-tile-hover-shadow: 0 16px 30px -18px hsl(var(--home-color, var(--primary)) / .4);
+}
+.dark .dashboard-home {
+  --home-fleet: 192 78% 62%;
+  --home-hr: 347 82% 72%;
+  --home-favorite: 38 90% 65%;
+  --home-samman: 270 80% 74%;
+  --home-clients: 174 65% 62%;
+}
+.dashboard-heading-rule { display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 16px; color: hsl(var(--primary)); }
+.dashboard-heading-rule span { width: 76px; height: 1px; background: hsl(var(--primary) / .3); }
+.dashboard-home .home-tabs [role="tablist"] { background: transparent; padding: 0; gap: 10px; border: 0; }
+.dashboard-home .home-tabs [role="tab"] {
+  --home-color: var(--group-home);
+  display: flex; flex-direction: column; justify-content: center; gap: 10px;
+  min-width: 108px; min-height: 104px; padding: 14px 10px;
+  border: 1px solid hsl(var(--home-color) / .22); border-radius: 8px;
+  font-size: 14px; font-weight: 700; line-height: 1.6; white-space: normal; text-align: center;
+  background: hsl(var(--home-color) / .08); color: hsl(var(--home-color));
+  box-shadow: var(--home-tile-shadow);
+}
+.dashboard-home .home-tabs [role="tab"] > svg { width: 32px; height: 32px; flex-shrink: 0; stroke-width: 1.7; }
+.dashboard-home .home-tabs [role="tab"][data-state="active"] { background: hsl(var(--home-color)); color: hsl(var(--group-on-color)); border-color: hsl(var(--home-color)); }
+.dashboard-home .home-tabs [role="tab"][data-state="inactive"]:hover { background: hsl(var(--home-color) / .14); }
+.dashboard-home .home-tabs [role="tab"][data-value="accounting"], .dashboard-home .home-tabs [role="tab"][id$="-trigger-accounting"] { --home-color: var(--group-accounting); }
+.dashboard-home .home-tabs [role="tab"][id$="-trigger-loads"] { --home-color: var(--group-loads); }
+.dashboard-home .home-tabs [role="tab"][id$="-trigger-fleet"] { --home-color: var(--home-fleet); }
+.dashboard-home .home-tabs [role="tab"][id$="-trigger-hr"] { --home-color: var(--home-hr); }
+.dashboard-home .home-tabs [role="tab"][id$="-trigger-favorites"] { --home-color: var(--home-favorite); }
+.dashboard-home .home-tabs [role="tab"][id$="-trigger-samman"] { --home-color: var(--home-samman); }
+.dashboard-home .home-tabs [role="tab"][id$="-trigger-statistics"] { --home-color: var(--group-zatca); }
+.dashboard-home .home-tabs [role="tab"][id$="-trigger-notebook"] { --home-color: var(--notebook-accent); }
+.dashboard-home .home-tabs [role="tab"][id$="-trigger-crusherData"], .dashboard-home .home-tabs [role="tab"][id$="-trigger-clients"] { --home-color: var(--home-clients); }
+.dashboard-home .home-tabs [role="tab"][id$="-trigger-groupApp"] { --home-color: var(--group-app-tab); }
+.dashboard-home .dashboard-secondary-navigation [role="tab"] { min-height: 88px; min-width: 160px; flex-direction: row; padding-inline: 20px; }
+.dashboard-home .dashboard-custody-button { height: 104px; flex-direction: column; border-radius: 8px; padding: 16px; background: hsl(var(--group-custody)); color: hsl(var(--group-on-color)); box-shadow: var(--home-tile-shadow); }
+.dashboard-home .dashboard-custody-button:hover { background: hsl(var(--group-custody) / .9); }
+.dashboard-home .dashboard-custody-button svg { width: 32px; height: 32px; }
+.home-shortcuts { --home-color: var(--group-home); }
+.home-shortcuts[data-group="accounting"] { --home-color: var(--group-accounting); }
+.home-shortcuts[data-group="loads"] { --home-color: var(--group-loads); }
+.home-shortcuts[data-group="fleet"] { --home-color: var(--home-fleet); }
+.home-shortcuts[data-group="hr"] { --home-color: var(--home-hr); }
+.home-section-icon { color: hsl(var(--home-color)); }
+.dashboard-home .home-shortcut-card {
+  position: relative; overflow: hidden; border-radius: 8px;
+  border: 1px solid hsl(var(--border)); border-bottom: 3px solid hsl(var(--home-color, var(--primary)) / .45);
+  background: hsl(var(--card)); box-shadow: var(--home-tile-shadow);
+  transition: transform 220ms ease, box-shadow 220ms ease, border-color 220ms ease;
+}
+.dashboard-home .home-shortcut-card::after { content: ""; position: absolute; inset-inline-end: 10px; top: 10px; width: 16px; height: 16px; border-top: 1px solid hsl(var(--home-color, var(--primary)) / .3); border-inline-end: 1px solid hsl(var(--home-color, var(--primary)) / .3); pointer-events: none; }
+.dashboard-home .home-shortcut-icon {
+  display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  width: 96px; height: 96px; border-radius: 8px;
+  background: hsl(var(--home-color, var(--primary)) / .08); color: hsl(var(--home-color, var(--primary)));
+  border: 1px solid hsl(var(--home-color, var(--primary)) / .16);
+  transition: transform 220ms ease;
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .dashboard-home .home-shortcut-card:hover { transform: translateY(-4px); border-color: hsl(var(--home-color, var(--primary)) / .5); box-shadow: var(--home-tile-hover-shadow); }
+  .dashboard-home .home-shortcut-card:hover .home-shortcut-icon { transform: scale(1.05) rotate(-3deg); }
+}
+@media (max-width: 767px) {
+  .dashboard-primary-navigation { flex-direction: column; }
+  .dashboard-home .dashboard-custody-button { height: 48px; width: 100%; flex-direction: row; }
+  .dashboard-home .dashboard-custody-button svg { width: 24px; height: 24px; }
+  .dashboard-home .home-tabs [role="tablist"] { width: 100%; }
+  .dashboard-home .home-tabs [role="tab"] { flex: 1 1 calc(33.333% - 10px); min-width: 90px; }
+  .dashboard-home .dashboard-secondary-navigation [role="tab"] { min-width: 90px; flex-direction: column; padding-inline: 8px; }
+  .dashboard-home .home-shortcut-icon { width: 84px; height: 84px; }
+}
+@media (prefers-reduced-motion: reduce) { .dashboard-home .home-shortcut-card, .dashboard-home .home-shortcut-icon { transition: none; } }
+
 /* Shared, scoped screen theme. Printed documents retain their existing paper styles. */
 .samman-theme {
   --background: 215 100% 98%;
