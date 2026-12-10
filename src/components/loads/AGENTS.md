@@ -1,3 +1,4 @@
 Transport drivers are the shared samman_drivers rows (name, vehicle number, vehicle type); removing one that Samman shipments reference sets is_hidden instead of deleting, because that foreign key is ON DELETE SET NULL and a delete would silently unlink saved shipments. Adding a hidden name restores the row.
 Single and bulk transport-driver removal share the same per-driver shipment check; bulk deletion retains failed IDs for retry and never repeats successful removals.
 TransportDriversSheet keeps raw drafts separate from saved drivers, validates the final name set before saving only changed rows, and checkpoints successes so partial retries cannot duplicate new drivers.
+TransportLoadDocument keeps one bordered 180×266mm content area for preview and isolated A4 printing; transportLoadQR serializes its exact data locally without public links, so paper geometry and QR values remain identical on reprints.
