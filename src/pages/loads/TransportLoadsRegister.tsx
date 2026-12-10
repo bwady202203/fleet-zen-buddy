@@ -112,7 +112,7 @@ export default function TransportLoadsRegister() {
   const directoryLoading = contacts.isLoading;
   const directoryError = contacts.isError;
   const DirectoryIcon = view === "location" ? MapPin : Building2;
-  return <div className="min-h-screen bg-background" dir="rtl">
+  return <div className="transport-workspace-page min-h-screen" dir="rtl">
     <SammanNavigation />
     <header className="transport-workspace-header border-b bg-card"><div className="mx-auto flex w-full max-w-6xl items-center gap-3 px-4 py-5 sm:px-8 lg:px-10">
       <SammanReturnLink />
@@ -121,9 +121,9 @@ export default function TransportLoadsRegister() {
     <main className="mx-auto w-full min-w-0 max-w-6xl px-4 py-6 sm:px-8 lg:px-10">
       {savedLoad && <div role="status" className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-md border border-primary/30 bg-primary/5 p-4"><span className="font-semibold">تم حفظ حمولة {savedLoad.invoice_number}</span><div className="flex gap-2"><Button variant="outline" size="icon" title="معاينة الحمولة المحفوظة" aria-label="معاينة الحمولة المحفوظة" onClick={() => setPreview(savedLoad)}><Eye className="h-5 w-5" /></Button><Button variant="outline" size="icon" title="طباعة الحمولة المحفوظة" aria-label="طباعة الحمولة المحفوظة" onClick={() => print(savedLoad)}><Printer className="h-5 w-5" /></Button></div></div> }
       {permissionsLoading ? <p className="text-center">جاري التحميل…</p> : !canView ? <p className="text-destructive">لا تملك صلاحية عرض الحمولات</p> : <Tabs dir="rtl" value={view} onValueChange={value => { setView(value as View); setContactSearch(""); }} className="w-full min-w-0">
-        <TabsList aria-label="تبويبات حمولات النقل" className="transport-top-tabs grid h-auto w-full grid-cols-2 gap-2 bg-transparent p-0 sm:grid-cols-3 lg:grid-cols-4">{views.map(item => <TabsTrigger key={item.key} value={item.key} className="transport-top-tab min-h-14 min-w-0 gap-2 rounded-md border px-2 py-3 sm:px-4"><item.icon className="h-5 w-5 shrink-0" /><span className="whitespace-normal text-center leading-5">{item.label}</span></TabsTrigger>)}</TabsList>
-        <TabsContent value={view} className="mt-7 min-w-0">
-        <section className="transport-workspace-content min-w-0 py-5 sm:py-6">
+        <TabsList aria-label="تبويبات حمولات النقل" className="transport-top-tabs transport-frame grid h-auto w-full grid-cols-2 gap-2 p-3 sm:grid-cols-3 sm:p-4 lg:grid-cols-4">{views.map(item => <TabsTrigger key={item.key} value={item.key} className="transport-top-tab min-h-14 min-w-0 gap-2 rounded-md border px-2 py-3 sm:px-4"><item.icon className="h-5 w-5 shrink-0" /><span className="whitespace-normal text-center leading-5">{item.label}</span></TabsTrigger>)}</TabsList>
+        <TabsContent value={view} className="mt-5 min-w-0">
+        <section className="transport-workspace-content transport-frame min-w-0 p-4 sm:p-6">
           {view === "register" && <form onSubmit={save} noValidate className="transport-registration-form space-y-6"><div className="transport-section-heading flex flex-wrap items-center justify-between gap-3 border-b pb-4"><div className="flex items-center gap-3"><Truck className="h-5 w-5 text-primary" /><h2 className="text-xl font-bold">تسجيل حمولة نقل</h2></div><div className="flex gap-2"><Button type="button" variant="outline" className="gap-2" disabled={saving || !company.data} onClick={() => setPreview(draftDocument)}><Eye className="h-5 w-5" />معاينة</Button><Button type="button" variant="outline" className="gap-2" disabled={saving || !company.data} onClick={() => print(draftDocument)}><Printer className="h-5 w-5" />طباعة</Button></div></div>
             {[
               { title: "بيانات العميل والمورد والسائق", keys: ["client_name", "supplier_name", "driver_name", "vehicle_number", "invoice_number", "from_location", "to_location"] },
