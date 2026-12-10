@@ -120,7 +120,7 @@ const Dashboard = () => {
 
         
         <Tabs value={activeTab} onValueChange={handleTabChange} className="w-full home-tabs" dir="rtl">
-          <div className="dashboard-primary-navigation mx-auto mb-3 flex w-full items-center gap-3">
+          <div className="mx-auto mb-3 flex w-full justify-start">
             <Button
               onClick={() => setCustodyRequestOpen(true)}
               className="dashboard-custody-button shrink-0 gap-2"
@@ -128,7 +128,8 @@ const Dashboard = () => {
               <Wallet className="h-4 w-4" />
               طلب عهدة
             </Button>
-            <TabsList className="flex h-auto w-full flex-wrap justify-center gap-1.5 overflow-visible">
+          </div>
+            <TabsList className="dashboard-navigation-grid mb-8 h-auto w-full overflow-visible">
             <TabsTrigger value="notebook" className="home-tab-notebook flex-1 gap-2"><span className="tab-ring" aria-hidden="true" /><TabBurst /><FileText className="h-7 w-7" />المفكرة</TabsTrigger>
             <TabsTrigger value="overview" className="flex-1 gap-2"><span className="tab-ring" aria-hidden="true" />
                 <TabBurst /><Activity className="h-7 w-7" aria-hidden="true" />نظرة سريعة</TabsTrigger>
@@ -146,12 +147,6 @@ const Dashboard = () => {
                 <TabBurst /><Building2 className="h-7 w-7" aria-hidden="true" />برنامج الصمان</TabsTrigger>
             <TabsTrigger value="statistics" className="flex-1 gap-2"><span className="tab-ring" aria-hidden="true" />
                 <TabBurst /><BarChart3 className="h-7 w-7" aria-hidden="true" />الإحصائيات</TabsTrigger>
-            </TabsList>
-          </div>
-
-          {/* الصف الثاني: تبويبات إضافية */}
-          <div className="mx-auto mb-8 flex w-full justify-center">
-            <TabsList className="dashboard-secondary-navigation inline-flex h-auto flex-wrap gap-2 items-center justify-center overflow-visible">
               <TabsTrigger
                 value="crusherData"
                 className="gap-2 px-8"
@@ -174,7 +169,6 @@ const Dashboard = () => {
                 العملاء
               </TabsTrigger>
             </TabsList>
-          </div>
 
           <TabsContent value="overview" dir="rtl">
             <DashboardOverview />
