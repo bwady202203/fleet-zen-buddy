@@ -34,7 +34,7 @@ export function useTransportClients(organizationId: string | null, enabled: bool
   return useQuery({ queryKey: clientsKey(organizationId), enabled: Boolean(organizationId && enabled), queryFn: () => fetchAll<TransportClient>("transport_clients", organizationId as string, "name") });
 }
 
-const emptyClient: ClientInput = { name: "", phone: "", tax_number: "", address: "", notes: "" };
+const emptyClient: ClientInput = { name: "", phone: "", email: "", tax_number: "", commercial_registration: "", address: "", driver_commission: "", delivery_commission: "", notes: "" };
 const emptyPrice: ClientPriceInput = { item_name: "", unit: "", price: "" };
 const money = (value: number) => Number(value).toLocaleString("en-US", { maximumFractionDigits: 2 });
 
@@ -58,7 +58,7 @@ export default function TransportClientsTable({ organizationId, userId, canCreat
 
   const all = clients.data ?? [];
   const term = search.trim();
-  const shown = term ? all.filter(row => [row.name, row.phone, row.tax_number, row.address].some(value => (value ?? "").includes(term))) : all;
+  const shown = term ? all.filter(row => [row.name, row.phone, row.tax_number, row.address, row.email, row.commercial_registration].some(value => (value ?? "").includes(term))) : all;
   const opened = all.find(row => row.id === openId) ?? null;
   const openedPrices = (prices.data ?? []).filter(row => row.client_id === openId);
   const priceCount = (id: string) => (prices.data ?? []).filter(row => row.client_id === id).length;
@@ -66,7 +66,7 @@ export default function TransportClientsTable({ organizationId, userId, canCreat
 
   function openForm(row: TransportClient | "new") {
     setEditing(row); setFormError("");
-    setForm(row === "new" ? { ...emptyClient } : { name: row.name, phone: row.phone ?? "", tax_number: row.tax_number ?? "", address: row.address ?? "", notes: row.notes ?? "" });
+    setForm(row === "new" ? { ...emptyClient } : { name: row.name, phone: row.phone ?? "", email: row.email ?? "", tax_number: row.tax_number ?? "", commercial_registration: row.commercial_registration ?? "", address: row.address ?? "", driver_commission: row.driver_commission ? String(row.driver_commission) : "", delivery_commission: row.delivery_commission ? String(row.delivery_commission) : "", notes: row.notes ?? "" });
   }
   async function saveClient(event: FormEvent) {
     event.preventDefault();
@@ -74,7 +74,7 @@ export default function TransportClientsTable({ organizationId, userId, canCreat
     const input = cleanClientInput(form);
     const error = clientInputError(input, new Set(all.filter(row => editing === "new" || row.id !== editing.id).map(row => clientKey(row.name))));
     if (error) { setFormError(error); return; }
-    const values = { name: input.name, phone: input.phone || null, tax_number: input.tax_number || null, address: input.address || null, notes: input.notes || null };
+    const values = { name: input.name, phone: input.phone || null, email: input.email || null, tax_number: input.tax_number || null, commercial_registration: input.commercial_registration || null, address: input.address || null, driver_commission: parseClientPrice(input.driver_commission) ?? 0, delivery_commission: parseClientPrice(input.delivery_commission) ?? 0, notes: input.notes || null };
     setSaving(true);
     try {
       const result = editing === "new"
@@ -124,7 +124,7 @@ export default function TransportClientsTable({ organizationId, userId, canCreat
     await queryClient.invalidateQueries({ queryKey: pricesKey(organizationId) });
     toast({ title: "تم حذف السعر" });
   }
-  const field = (key: keyof ClientInput, label: string, ltr = false) => <div className="space-y-2"><Label htmlFor={`transport-client-${key}`} className="font-semibold">{label}</Label><Input id={`transport-client-${key}`} className="transport-white-field" dir={ltr ? "ltr" : "rtl"} inputMode={key === "phone" ? "tel" : undefined} maxLength={CLIENT_LIMITS[key]} value={form[key]} disabled={saving} onChange={event => { setForm(prev => ({ ...prev, [key]: event.target.value })); setFormError(""); }} /></div>;
+  const field = (key: keyof ClientInput, label: string, ltr = false) => <div className="space-y-2"><Label htmlFor={`transport-client-${key}`} className="font-semibold">{label}</Label><Input id={`transport-client-${key}`} className="transport-white-field" dir={ltr ? "ltr" : "rtl"} type="text" inputMode={key === "phone" ? "tel" : key === "email" ? "email" : key.endsWith("_commission") ? "decimal" : undefined} maxLength={CLIENT_LIMITS[key]} value={form[key]} disabled={saving} onChange={event => { setForm(prev => ({ ...prev, [key]: event.target.value })); setFormError(""); }} /></div>;
 
   return <div className="space-y-5">
     <div className="flex flex-wrap items-center justify-between gap-3 border-b pb-4"><h2 className="text-xl font-bold">العملاء</h2><Button className="gap-2" disabled={!canCreate} onClick={() => openForm("new")}><Plus className="h-4 w-4" />إضافة عميل</Button></div>
@@ -148,8 +148,9 @@ export default function TransportClientsTable({ organizationId, userId, canCreat
       <DialogTitle className="pl-6 text-right">{editing === "new" ? "إضافة عميل" : "تعديل بيانات العميل"}</DialogTitle>
       <form onSubmit={saveClient} noValidate className="space-y-4">
         {field("name", "اسم العميل")}
-        <div className="grid gap-4 sm:grid-cols-2">{field("phone", "رقم الجوال", true)}{field("tax_number", "الرقم الضريبي", true)}</div>
+        <div className="grid gap-4 sm:grid-cols-2">{field("phone", "رقم الجوال", true)}{field("email", "البريد الإلكتروني", true)}{field("tax_number", "الرقم الضريبي", true)}{field("commercial_registration", "رقم السجل التجاري", true)}</div>
         {field("address", "العنوان")}
+        <div className="grid gap-4 sm:grid-cols-2">{field("driver_commission", "عمولة السائق (ريال)", true)}{field("delivery_commission", "عمولة التوصيل (ريال)", true)}</div>
         <div className="space-y-2"><Label htmlFor="transport-client-notes" className="font-semibold">ملاحظات</Label><Textarea id="transport-client-notes" className="transport-white-field h-auto min-h-20" maxLength={CLIENT_LIMITS.notes} value={form.notes} disabled={saving} onChange={event => setForm(prev => ({ ...prev, notes: event.target.value }))} /></div>
         {formError && <p role="alert" className="text-sm text-destructive">{formError}</p>}
         <div className="flex justify-end gap-2 border-t pt-4"><Button type="button" variant="outline" disabled={saving} onClick={() => setEditing(null)}>إلغاء</Button><Button className="gap-2" disabled={saving}>{saving && <Loader2 className="h-4 w-4 animate-spin" />}حفظ العميل</Button></div>
@@ -164,7 +165,7 @@ export default function TransportClientsTable({ organizationId, userId, canCreat
           <TabsTrigger value="prices" className="transport-top-tab min-h-12 gap-2 rounded-md border px-2"><Tags className="h-5 w-5" />الخدمات والمنتجات ({openedPrices.length})</TabsTrigger>
         </TabsList>
         <TabsContent value="info" className="mt-4 space-y-4">
-        <dl className="grid gap-3 rounded-md border border-primary/20 p-4 sm:grid-cols-2">{([["الجوال", opened.phone, true], ["الرقم الضريبي", opened.tax_number, true], ["العنوان", opened.address, false], ["ملاحظات", opened.notes, false]] as const).map(([label, value, ltr]) => <div key={label} className="min-w-0"><dt className="text-sm text-muted-foreground">{label}</dt><dd className="break-words font-semibold" dir={ltr && value ? "ltr" : undefined} style={ltr ? { textAlign: "right" } : undefined}>{value || "—"}</dd></div>)}</dl>
+        <dl className="grid gap-3 rounded-md border border-primary/20 p-4 sm:grid-cols-2">{([["الجوال", opened.phone, true], ["البريد الإلكتروني", opened.email, true], ["الرقم الضريبي", opened.tax_number, true], ["رقم السجل التجاري", opened.commercial_registration, true], ["العنوان", opened.address, false], ["عمولة السائق (ريال)", money(opened.driver_commission), true], ["عمولة التوصيل (ريال)", money(opened.delivery_commission), true], ["ملاحظات", opened.notes, false]] as const).map(([label, value, ltr]) => <div key={label} className="min-w-0"><dt className="text-sm text-muted-foreground">{label}</dt><dd className="break-words font-semibold" dir={ltr && value ? "ltr" : undefined} style={ltr ? { textAlign: "right" } : undefined}>{value || "—"}</dd></div>)}</dl>
         <div className="flex flex-wrap justify-end gap-2"><Button type="button" variant="outline" className="gap-2" disabled={!canCreate} onClick={() => { const row = opened; setOpenId(null); openForm(row); }}><Pencil className="h-4 w-4" />تعديل البيانات</Button><Button type="button" className="gap-2" onClick={() => setClientTab("prices")}><Tags className="h-4 w-4" />الخدمات والمنتجات والأسعار</Button></div>
         </TabsContent>
         <TabsContent value="prices" className="mt-4 space-y-5">

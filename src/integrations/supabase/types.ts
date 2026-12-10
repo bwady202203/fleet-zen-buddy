@@ -5034,8 +5034,12 @@ export type Database = {
       transport_clients: {
         Row: {
           address: string | null
+          commercial_registration: string | null
           created_at: string
           created_by: string
+          delivery_commission: number
+          driver_commission: number
+          email: string | null
           id: string
           name: string
           notes: string | null
@@ -5047,8 +5051,12 @@ export type Database = {
         ComputedFields: never
         Insert: {
           address?: string | null
+          commercial_registration?: string | null
           created_at?: string
           created_by?: string
+          delivery_commission?: number
+          driver_commission?: number
+          email?: string | null
           id?: string
           name: string
           notes?: string | null
@@ -5059,8 +5067,12 @@ export type Database = {
         }
         Update: {
           address?: string | null
+          commercial_registration?: string | null
           created_at?: string
           created_by?: string
+          delivery_commission?: number
+          driver_commission?: number
+          email?: string | null
           id?: string
           name?: string
           notes?: string | null

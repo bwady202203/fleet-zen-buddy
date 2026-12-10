@@ -24,3 +24,12 @@ test("a service or product is priced once per client", () => {
   expect(clientPriceError(cleanClientPrice({ item_name: "بحص", unit: "طن", price: "x" }), others)).toBe("أدخل سعرًا صحيحًا لا يقل عن صفر");
   expect(clientPriceError(cleanClientPrice({ item_name: "بحص", unit: "طن", price: "38.5" }), others)).toBe("");
 });
+
+test("a client keeps company details: valid email and non-negative commissions", () => {
+  const none = new Set();
+  const base = { name: "مصنع النخبة" };
+  expect(clientInputError(cleanClientInput({ ...base, email: "bad-email" }), none)).toBe("البريد الإلكتروني غير صحيح");
+  expect(clientInputError(cleanClientInput({ ...base, driver_commission: "-5" }), none)).toBe("عمولة السائق يجب أن تكون رقمًا لا يقل عن صفر");
+  expect(clientInputError(cleanClientInput({ ...base, delivery_commission: "abc" }), none)).toBe("عمولة التوصيل يجب أن تكون رقمًا لا يقل عن صفر");
+  expect(clientInputError(cleanClientInput({ ...base, email: " a@b.sa ", commercial_registration: "1010", driver_commission: "2,5", delivery_commission: "" }), none)).toBe("");
+});
