@@ -1,11 +1,12 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Loader2, Pencil, Plus, Search, Tags, Trash2, X } from "lucide-react";
+import { IdCard, Loader2, Pencil, Plus, Search, Tags, Trash2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useDeleteConfirmation } from "@/components/DeleteConfirmationDialog";
 import { supabase } from "@/integrations/supabase/client";
@@ -49,6 +50,7 @@ export default function TransportClientsTable({ organizationId, userId, canCreat
   const [formError, setFormError] = useState("");
   const [saving, setSaving] = useState(false);
   const [openId, setOpenId] = useState<string | null>(null);
+  const [clientTab, setClientTab] = useState<"info" | "prices">("info");
   const [priceForm, setPriceForm] = useState<ClientPriceInput>({ ...emptyPrice });
   const [priceEditingId, setPriceEditingId] = useState<string | null>(null);
   const [priceError, setPriceError] = useState("");
@@ -94,7 +96,7 @@ export default function TransportClientsTable({ organizationId, userId, canCreat
     await Promise.all([queryClient.invalidateQueries({ queryKey: clientsKey(organizationId) }), queryClient.invalidateQueries({ queryKey: pricesKey(organizationId) })]);
     toast({ title: "تم حذف العميل" });
   }
-  function openPrices(id: string) { setOpenId(id); setPriceForm({ ...emptyPrice }); setPriceEditingId(null); setPriceError(""); }
+  function openPrices(id: string, tab: "info" | "prices" = "prices") { setClientTab(tab); setOpenId(id); setPriceForm({ ...emptyPrice }); setPriceEditingId(null); setPriceError(""); }
   async function savePrice(event: FormEvent) {
     event.preventDefault();
     if (!organizationId || !userId || !canCreate || !opened || saving) return;
@@ -129,7 +131,7 @@ export default function TransportClientsTable({ organizationId, userId, canCreat
     <div className="relative"><Search className="absolute right-3 top-4 h-4 w-4 text-muted-foreground" /><Input aria-label="بحث في العملاء" placeholder="البحث بالاسم أو الجوال أو الرقم الضريبي" className="transport-white-field pr-9" value={search} onChange={event => setSearch(event.target.value)} /></div>
     <div className="overflow-x-auto rounded-md border"><Table className="min-w-[820px]"><TableHeader><TableRow className="bg-muted">{["اسم العميل", "الجوال", "الرقم الضريبي", "العنوان", "عدد الأسعار"].map(label => <TableHead key={label} className="text-right font-bold text-foreground">{label}</TableHead>)}<TableHead className="text-center font-bold text-foreground">الإجراءات</TableHead></TableRow></TableHeader><TableBody>
       {clients.isLoading ? <TableRow><TableCell colSpan={6} className="h-24 text-center">جاري تحميل العملاء…</TableCell></TableRow> : clients.isError ? <TableRow><TableCell colSpan={6} className="h-24 text-center"><Button variant="outline" onClick={() => clients.refetch()}>إعادة المحاولة</Button></TableCell></TableRow> : !shown.length ? <TableRow><TableCell colSpan={6} className="h-24 text-center text-muted-foreground">{term ? "لا يوجد عملاء مطابقون" : "لا يوجد عملاء مسجلون؛ أضف أول عميل"}</TableCell></TableRow> : shown.map(row => <TableRow key={row.id}>
-        <TableCell className="text-right font-semibold"><button type="button" className="text-right text-primary underline-offset-4 hover:underline" onClick={() => openPrices(row.id)}>{row.name}</button></TableCell>
+        <TableCell className="text-right font-semibold"><button type="button" className="text-right text-primary underline-offset-4 hover:underline" onClick={() => openPrices(row.id, "info")}>{row.name}</button></TableCell>
         <TableCell className="text-right"><span dir="ltr">{row.phone || "—"}</span></TableCell>
         <TableCell className="text-right"><span dir="ltr">{row.tax_number || "—"}</span></TableCell>
         <TableCell className="text-right">{row.address || "—"}</TableCell>
@@ -156,8 +158,16 @@ export default function TransportClientsTable({ organizationId, userId, canCreat
 
     <Dialog open={Boolean(opened)} onOpenChange={open => { if (!open && !saving) setOpenId(null); }}><DialogContent dir="rtl" className="max-h-[90dvh] w-[calc(100%-1rem)] max-w-3xl overflow-y-auto" aria-describedby={undefined}>
       <DialogTitle className="pl-6 text-right">بيانات العميل: {opened?.name}</DialogTitle>
-      {opened && <div className="space-y-5">
+      {opened && <Tabs dir="rtl" value={clientTab} onValueChange={value => setClientTab(value as "info" | "prices")} className="min-w-0">
+        <TabsList aria-label="تبويبات العميل" className="transport-frame grid h-auto w-full grid-cols-2 gap-2 p-2">
+          <TabsTrigger value="info" className="transport-top-tab min-h-12 gap-2 rounded-md border px-2"><IdCard className="h-5 w-5" />بيانات العميل</TabsTrigger>
+          <TabsTrigger value="prices" className="transport-top-tab min-h-12 gap-2 rounded-md border px-2"><Tags className="h-5 w-5" />الخدمات والمنتجات ({openedPrices.length})</TabsTrigger>
+        </TabsList>
+        <TabsContent value="info" className="mt-4 space-y-4">
         <dl className="grid gap-3 rounded-md border border-primary/20 p-4 sm:grid-cols-2">{([["الجوال", opened.phone, true], ["الرقم الضريبي", opened.tax_number, true], ["العنوان", opened.address, false], ["ملاحظات", opened.notes, false]] as const).map(([label, value, ltr]) => <div key={label} className="min-w-0"><dt className="text-sm text-muted-foreground">{label}</dt><dd className="break-words font-semibold" dir={ltr && value ? "ltr" : undefined} style={ltr ? { textAlign: "right" } : undefined}>{value || "—"}</dd></div>)}</dl>
+        <div className="flex flex-wrap justify-end gap-2"><Button type="button" variant="outline" className="gap-2" disabled={!canCreate} onClick={() => { const row = opened; setOpenId(null); openForm(row); }}><Pencil className="h-4 w-4" />تعديل البيانات</Button><Button type="button" className="gap-2" onClick={() => setClientTab("prices")}><Tags className="h-4 w-4" />الخدمات والمنتجات والأسعار</Button></div>
+        </TabsContent>
+        <TabsContent value="prices" className="mt-4 space-y-5">
         <h3 className="border-b pb-2 text-lg font-bold">أسعار الخدمات والمنتجات</h3>
         {canCreate && <form onSubmit={savePrice} noValidate className="grid items-end gap-3 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_auto]">
           <div className="space-y-2"><Label htmlFor="transport-price-item" className="font-semibold">الخدمة أو المنتج</Label><Input id="transport-price-item" className="transport-white-field" maxLength={CLIENT_LIMITS.item_name} value={priceForm.item_name} disabled={saving} onChange={event => { setPriceForm(prev => ({ ...prev, item_name: event.target.value })); setPriceError(""); }} /></div>
@@ -172,7 +182,8 @@ export default function TransportClientsTable({ organizationId, userId, canCreat
             <TableCell><div className="flex justify-center gap-1"><Button size="icon" variant="ghost" title="تعديل السعر" aria-label={`تعديل سعر ${row.item_name}`} disabled={!canCreate || saving} onClick={() => { setPriceEditingId(row.id); setPriceForm({ item_name: row.item_name, unit: row.unit ?? "", price: String(row.price) }); setPriceError(""); }}><Pencil className="h-4 w-4" /></Button><Button size="icon" variant="ghost" className="text-destructive" title="حذف السعر" aria-label={`حذف سعر ${row.item_name}`} disabled={!canCreate || saving} onClick={() => requestDelete(() => { void removePrice(row); }, { title: "حذف السعر", description: `سيتم حذف سعر «${row.item_name}» للعميل «${opened.name}» نهائيًا.` })}><Trash2 className="h-4 w-4" /></Button></div></TableCell>
           </TableRow>)}
         </TableBody></Table></div>
-      </div>}
+        </TabsContent>
+      </Tabs>}
     </DialogContent></Dialog>
     <DeleteDialog />
   </div>;
