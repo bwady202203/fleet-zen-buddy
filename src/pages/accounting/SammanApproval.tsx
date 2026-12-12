@@ -13,6 +13,9 @@ import { sammanApprovalSchema } from "@/lib/sammanApprovalValidation";
 import { SAMMAN_KINDS } from "@/lib/sammanData";
 import { findSammanMaterialPrice } from "@/lib/sammanClientPrices";
 import { calculateSammanInvoice } from "@/lib/sammanPricing";
+import { calculateSammanCommission, sammanNetTons } from "@/lib/sammanCommission";
+import { useTransportCommissionRules } from "@/components/loads/TransportCommissionRules";
+import { TransportLocationSelect } from "@/components/loads/TransportContacts";
 import { toast } from "sonner";
 
 const relations = [
@@ -36,7 +39,9 @@ const localDate = (value: string | null) => {
 };
 
 export default function SammanApproval() {
-  const { currentOrganizationId } = useAuth();
+  const { currentOrganizationId, user } = useAuth();
+  const rules = useTransportCommissionRules(currentOrganizationId, true, "samman_commission_rules");
+  const [route, setRoute] = useState({ from: "", to: "" });
   const [params] = useSearchParams();
   const [invoice, setInvoice] = useState(params.get("invoice") || "");
   const [matches, setMatches] = useState<any[]>([]);
@@ -85,6 +90,7 @@ export default function SammanApproval() {
 
   const selectShipment = (row: any) => {
     setSelected(row);
+    if (row.id !== selected?.id) setRoute({ from: "", to: "" });
     const next: Record<string, string> = {};
     [...fields, ...relations].forEach(({ key }) => { next[key] = key.endsWith("_date") ? localDate(row[key]) : String(row[key] ?? ""); });
     setDraft(next);
@@ -152,6 +158,24 @@ export default function SammanApproval() {
         </fieldset>
         <div className="flex flex-wrap items-center justify-between gap-3 border-y py-4"><span className="font-bold">الوزن الصافي: {(Number((draft.full_weight || "0").replace(",", ".")) - Number((draft.empty_weight || "0").replace(",", "."))).toLocaleString("ar-SA")} كجم</span>
           <span className="text-sm text-muted-foreground">السريال: {selected.serial_number || "—"}</span></div>
+        {(() => {
+          const tons = sammanNetTons(draft.empty_weight || "", draft.full_weight || "");
+          const commission = calculateSammanCommission(draft.empty_weight || "", draft.full_weight || "", rules.data ?? [], route.from, route.to);
+          return <section aria-label="عمولة السائق" className="space-y-4 rounded-md border p-4">
+            <h3 className="font-bold">عمولة السائق حسب شروط العمولات</h3>
+            <div className="grid gap-4 sm:grid-cols-2">
+              {([["from", "من موقع"], ["to", "إلى موقع"]] as const).map(([key, label]) => <div className="min-w-0 space-y-2" key={key}>
+                <Label htmlFor={`commission-${key}`}>{label}</Label>
+                <TransportLocationSelect id={`commission-${key}`} label={label} value={route[key]} onChange={(name) => setRoute((r) => ({ ...r, [key]: name }))}
+                  organizationId={currentOrganizationId} userId={user?.id} canCreate allLocations />
+              </div>)}
+            </div>
+            <p role="status" className="font-semibold">
+              الوزن الصافي: {tons === null ? "—" : `${tons.toLocaleString("en-US", { maximumFractionDigits: 3 })} طن`} — عمولة السائق:{" "}
+              <span data-testid="samman-commission" className="font-bold text-primary">{rules.isLoading ? "جارٍ التحميل…" : rules.isError ? "تعذر تحميل الشروط" : commission === null ? "لا يوجد شرط مطابق" : `${commission.toLocaleString("en-US")} ريال`}</span>
+            </p>
+          </section>;
+        })()}
         {selected.auto_invoice_number && <p className="font-semibold">سعر الطن: {priceBusy ? "جارٍ التحميل…" : price ?? "غير مسجل"} ر.س — كمية الأطنان: {pricing?.tons.toLocaleString("ar-SA") ?? "—"}</p>}
         {approved ? <div className="flex flex-wrap items-center gap-4"><p role="status" className="font-semibold">تم اعتماد الشحنة — {new Date(selected.approved_at).toLocaleString("ar-SA")}</p>
           <Button asChild variant="outline"><Link to={`/samman/approved-shipments?invoice=${encodeURIComponent(selected.invoice_number)}`}>عرض في تقرير الشحنات المعتمدة</Link></Button></div>

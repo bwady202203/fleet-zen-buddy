@@ -23,6 +23,10 @@ const ruleFields = [
 ] as const;
 
 type CommissionRule = Tables<"transport_commission_rules">;
+/** Rule lists share one shape; Samman shipments keep their own table so they never change transport load commissions. */
+export type CommissionRuleTable = "transport_commission_rules" | "samman_commission_rules";
+const ruleQueryKey = (table: CommissionRuleTable, organizationId: string | null) =>
+  [table === "samman_commission_rules" ? "samman-commission-rules" : "transport-commission-rules", organizationId];
 type RuleDetails = Pick<CommissionRule, "min_weight" | "max_weight" | "amount" | "from_location" | "to_location">;
 
 function weightCondition(rule: Pick<RuleDetails, "min_weight" | "max_weight">) {
@@ -33,16 +37,16 @@ function ruleSummary(rule: RuleDetails) {
   return `من ${rule.from_location ?? "أي موقع"} إلى ${rule.to_location ?? "أي موقع"} • الشرط: ${weightCondition(rule)} • العمولة: ${rule.amount.toLocaleString("en-US")} ريال`;
 }
 
-export function useTransportCommissionRules(organizationId: string | null, enabled: boolean) {
+export function useTransportCommissionRules(organizationId: string | null, enabled: boolean, table: CommissionRuleTable = "transport_commission_rules") {
   return useQuery({
-    queryKey: ["transport-commission-rules", organizationId],
+    queryKey: ruleQueryKey(table, organizationId),
     enabled: Boolean(organizationId && enabled),
     queryFn: async () => {
       if (!organizationId) throw new Error("لم يتم تحديد الشركة");
       const rows: CommissionRule[] = [];
       for (let start = 0; ; start += 500) {
         const result = await supabase
-          .from("transport_commission_rules")
+          .from(table)
           .select("*")
           .eq("organization_id", organizationId)
           .order("min_weight")
@@ -57,8 +61,8 @@ export function useTransportCommissionRules(organizationId: string | null, enabl
   });
 }
 
-export default function TransportCommissionRules({ organizationId, userId, canCreate }: { organizationId: string | null; userId?: string; canCreate: boolean }) {
-  const rules = useTransportCommissionRules(organizationId, true);
+export default function TransportCommissionRules({ organizationId, userId, canCreate, table = "transport_commission_rules" }: { organizationId: string | null; userId?: string; canCreate: boolean; table?: CommissionRuleTable }) {
+  const rules = useTransportCommissionRules(organizationId, true, table);
   const [form, setForm] = useState({ ...emptyRuleForm });
   const [editing, setEditing] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -101,10 +105,10 @@ export default function TransportCommissionRules({ organizationId, userId, canCr
         to_location: rule.to_location,
       };
       const result = editing
-        ? await supabase.from("transport_commission_rules").update(payload).eq("id", editing).eq("organization_id", organizationId).select("id").single()
-        : await supabase.from("transport_commission_rules").insert({ ...payload, organization_id: organizationId, created_by: userId }).select("id").single();
+        ? await supabase.from(table).update(payload).eq("id", editing).eq("organization_id", organizationId).select("id").single()
+        : await supabase.from(table).insert({ ...payload, organization_id: organizationId, created_by: userId }).select("id").single();
       if (result.error) throw result.error;
-      await client.invalidateQueries({ queryKey: ["transport-commission-rules", organizationId] });
+      await client.invalidateQueries({ queryKey: ruleQueryKey(table, organizationId) });
       setForm({ ...emptyRuleForm });
       setEditing(null);
       toast({
@@ -123,7 +127,7 @@ export default function TransportCommissionRules({ organizationId, userId, canCr
     setDeletingId(rule.id);
     try {
       const result = await supabase
-        .from("transport_commission_rules")
+        .from(table)
         .delete()
         .eq("id", rule.id)
         .eq("organization_id", organizationId)
@@ -134,7 +138,7 @@ export default function TransportCommissionRules({ organizationId, userId, canCr
         setEditing(null);
         setForm({ ...emptyRuleForm });
       }
-      await client.invalidateQueries({ queryKey: ["transport-commission-rules", organizationId] });
+      await client.invalidateQueries({ queryKey: ruleQueryKey(table, organizationId) });
       toast({ title: "تم حذف شرط العمولة", description: ruleSummary(rule) });
     } catch {
       toast({ title: "تعذر حذف شرط العمولة", description: "لم يُحذف الشرط؛ تحقق من الصلاحية ثم أعد المحاولة.", variant: "destructive" });

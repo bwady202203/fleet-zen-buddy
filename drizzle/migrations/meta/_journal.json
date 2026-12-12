@@ -302,6 +302,13 @@
       "when": 1796893170958,
       "tag": "0042_transport_clients_company_fields",
       "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "7",
+      "when": 1797086328539,
+      "tag": "0043_samman_commission_rules",
+      "breakpoints": true
     }
   ]
 }

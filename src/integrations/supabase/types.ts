@@ -3905,6 +3905,51 @@ export type Database = {
         }
         Relationships: []
       }
+      samman_commission_rules: {
+        Row: {
+          amount: number
+          created_at: string
+          created_by: string
+          from_location: string | null
+          id: string
+          max_weight: number | null
+          min_weight: number
+          organization_id: string
+          to_location: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          created_at?: string
+          created_by: string
+          from_location?: string | null
+          id?: string
+          max_weight?: number | null
+          min_weight: number
+          organization_id: string
+          to_location?: string | null
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          created_by?: string
+          from_location?: string | null
+          id?: string
+          max_weight?: number | null
+          min_weight?: number
+          organization_id?: string
+          to_location?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "samman_commission_rules_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       samman_companies: {
         Row: {
           created_at: string

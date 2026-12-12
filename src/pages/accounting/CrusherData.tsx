@@ -2,12 +2,14 @@ import AccountingPageHeader from "@/components/accounting/AccountingPageHeader";
 import SammanNavigation from "@/components/samman/SammanNavigation";
 import SammanReturnLink from "@/components/samman/SammanReturnLink";
 import SammanMaterialsTable from "@/components/samman/SammanMaterialsTable";
+import TransportCommissionRules from "@/components/loads/TransportCommissionRules";
+import { useAuth } from "@/contexts/AuthContext";
 import { SAMMAN_ADDON_TABS, isSammanAddonTab } from "@/lib/sammanNavigation";
 import { useCrusherProgram } from "@/lib/crusherProgram";
 import { listSammanLookup, addSammanLookup, deleteSammanLookup, generateSammanSerial } from "@/lib/sammanData";
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { ArrowRight, Building2, Contact, Hash, Plus, Trash2, Truck, Users, FileText, ChevronRight, ChevronLeft, Search, X, Coins, Copy, Sparkles, Repeat, Package } from "lucide-react";
+import { ArrowRight, Building2, Contact, Hash, Plus, Trash2, Truck, Users, FileText, ChevronRight, ChevronLeft, Search, X, Coins, Copy, Sparkles, Repeat, Package, Percent } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -26,15 +28,21 @@ const CLIENT_KIND = { k: "client", t: "العملاء", icon: Contact, name: "ا
 /** Materials have their own managed table and are shown only inside the Samman additions tabs. */
 const MATERIAL_KIND = { k: "material", t: "المواد", icon: Package, name: "اسم المادة", extra: "" } as const;
 
+/** Samman commission rules reuse the transport rules screen on their own table and are shown only inside the Samman additions tabs. */
+const COMMISSION_KIND = { k: "commission", t: "شروط العمولات", icon: Percent, name: "", extra: "" } as const;
+
 export default function CrusherData({ embeddedClients = false }: { embeddedClients?: boolean }) {
   const prog = useCrusherProgram();
   const [sp, setSp] = useSearchParams();
   const isSamman = embeddedClients || prog.key === "samman";
   const kind = embeddedClients ? "client" : sp.get("tab") || "driver";
-  const allKinds = isSamman ? [...KINDS, CLIENT_KIND, ...(embeddedClients ? [] : [MATERIAL_KIND])] : KINDS;
+  const allKinds = isSamman ? [...KINDS, CLIENT_KIND, ...(embeddedClients ? [] : [COMMISSION_KIND, MATERIAL_KIND])] : KINDS;
   const cfg = allKinds.find((x) => x.k === kind) || KINDS[0];
   const isAddon = isSamman && !embeddedClients && isSammanAddonTab(cfg.k);
   const isMaterials = cfg.k === "material";
+  const isCommission = cfg.k === "commission";
+  const isManaged = isMaterials || isCommission;
+  const { user } = useAuth();
   const tabsHint = prog.key === "samman" ? "السائقين • السريال • الشركات • الموردين • العملاء" : "السائقين • السريال • الشركات • الموردين";
   const [orgId, setOrgId] = useState<string | null>(null);
   const [rows, setRows] = useState<any[]>([]);
@@ -91,7 +99,7 @@ export default function CrusherData({ embeddedClients = false }: { embeddedClien
     const { data } = await (supabase as any).rpc("get_user_organization", { _user_id: u.user.id }); setOrgId(data);
   })(); }, []);
   const load = async () => {
-    if (cfg.k === "material") { setRows([]); return; }
+    if (cfg.k === "material" || cfg.k === "commission") { setRows([]); return; }
     if (isSamman) { try { setRows(await listSammanLookup(cfg.k)); } catch (e: any) { toast.error(e.message); } return; }
     const { data } = await (supabase as any).from("crusher_lookups").select("*").eq("kind", cfg.k).eq("program", prog.key).order("created_at", { ascending: false });
     setRows(data || []);
@@ -128,7 +136,7 @@ export default function CrusherData({ embeddedClients = false }: { embeddedClien
         </div>) : (<div className="container mx-auto px-4 py-3"><AccountingPageHeader title={<>بيانات {prog.name}</>} titleClassName="text-lg font-bold" description={<p className="text-xs text-muted-foreground">{tabsHint}</p>} /></div>)}
       </header>}
       <main className="container mx-auto px-4 py-6 max-w-4xl space-y-4">
-        {isAddon && <div role="tablist" aria-label="تبويبات الإضافات" className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+        {isAddon && <div role="tablist" aria-label="تبويبات الإضافات" className="grid grid-cols-2 gap-2 sm:grid-cols-5">
           {SAMMAN_ADDON_TABS.map((tab) => { const x = allKinds.find((k) => k.k === tab)!; return (
             <Button key={tab} role="tab" aria-selected={tab === cfg.k} variant={tab === cfg.k ? "default" : "outline"} className="h-12 gap-2 font-bold" onClick={() => setSp({ tab })}><x.icon className="h-5 w-5" />{x.t}</Button>); })}
         </div>}
@@ -144,13 +152,14 @@ export default function CrusherData({ embeddedClients = false }: { embeddedClien
           </Button>
         )}
         {isMaterials && <SammanMaterialsTable organizationId={orgId} />}
+        {isCommission && <section className="rounded-xl border bg-card p-4 sm:p-6"><TransportCommissionRules table="samman_commission_rules" organizationId={orgId} userId={user?.id} canCreate /></section>}
         {!embeddedClients && !isSamman && <div className="space-y-2">
           <div className="flex flex-wrap gap-2">
             {KINDS.map((x) => (
               <Button key={x.k} variant={x.k === cfg.k ? "default" : "outline"} onClick={() => setSp({ tab: x.k })}><x.icon className="h-4 w-4 ml-1" />{x.t}</Button>))}
           </div>
         </div>}
-        {!isMaterials && <><section className={isSamman ? "samman-directory-form space-y-3" : "rounded-xl border bg-card p-4 space-y-3"}>
+        {!isManaged && <><section className={isSamman ? "samman-directory-form space-y-3" : "rounded-xl border bg-card p-4 space-y-3"}>
           <h2 className="font-bold text-primary">إضافة {cfg.t}</h2>
           <div className="grid md:grid-cols-[1fr_1fr_auto] gap-2">
             <Input placeholder={cfg.name} value={name} inputMode={cfg.k === "serial" ? "numeric" : undefined} maxLength={cfg.k === "serial" ? 8 : undefined} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === "Enter" && add()} />
