@@ -178,7 +178,7 @@ export default function SammanApproval() {
           <Button asChild variant="outline"><Link to={`/samman/approved-shipments?invoice=${encodeURIComponent(selected.invoice_number)}`}>عرض في تقرير الشحنات المعتمدة</Link></Button></div>
           : <Button onClick={approve} disabled={busy} className="gap-2"><Save className="h-4 w-4" />{busy ? "جارٍ الاعتماد…" : "حفظ التعديلات واعتماد الشحنة"}</Button>}
         <Button variant="outline" className="gap-2" onClick={() => setPreview(true)}><Printer className="h-4 w-4" />معاينة وطباعة</Button>
-        {preview && previewRow && <SammanInvoicePreview row={previewRow} onClose={() => setPreview(false)} />}
+        {preview && previewRow && <SammanInvoicePreview row={previewRow} variant="approval" onClose={() => setPreview(false)} />}
       </section>}
     </main>
   </div>;

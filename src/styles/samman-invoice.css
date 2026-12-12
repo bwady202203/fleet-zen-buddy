@@ -16,6 +16,7 @@
 .si-weight-group { border:1px dashed hsl(var(--statement-line)); border-radius:4px; padding:3mm; margin-top:4mm; }
 .si-section-title { text-align:center; font-size:14px; font-weight:800; margin:0 0 3mm; }
 .si-weights { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:4mm; }
+.si-weights-registration { grid-template-columns:repeat(3,minmax(0,1fr)); }
 .si-weights section { text-align:center; border:1px solid hsl(var(--statement-line)); padding:3mm; border-radius:6px; background:hsl(var(--statement-paper)); }
 .si-weights strong { display:block; font-size:23px; margin:2mm 0; font-weight:800; color:hsl(var(--destructive)); }
 .si-weights small { color:hsl(var(--statement-muted)); }
