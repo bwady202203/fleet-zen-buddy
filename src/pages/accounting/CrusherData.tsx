@@ -3,13 +3,14 @@ import SammanNavigation from "@/components/samman/SammanNavigation";
 import SammanReturnLink from "@/components/samman/SammanReturnLink";
 import SammanMaterialsTable from "@/components/samman/SammanMaterialsTable";
 import TransportCommissionRules from "@/components/loads/TransportCommissionRules";
+import { useSammanSerialSetting } from "@/hooks/useSammanSerialSetting";
 import { useAuth } from "@/contexts/AuthContext";
 import { SAMMAN_ADDON_TABS, isSammanAddonTab } from "@/lib/sammanNavigation";
 import { useCrusherProgram } from "@/lib/crusherProgram";
 import { listSammanLookup, addSammanLookup, deleteSammanLookup, generateSammanSerial } from "@/lib/sammanData";
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { ArrowRight, Building2, Contact, Hash, Plus, Trash2, Truck, Users, FileText, ChevronRight, ChevronLeft, Search, X, Coins, Copy, Sparkles, Repeat, Package, Percent } from "lucide-react";
+import { ArrowRight, Building2, Contact, Hash, Plus, Trash2, Truck, Users, FileText, ChevronRight, ChevronLeft, Search, X, Coins, Copy, Sparkles, Repeat, Package, Percent, Power } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -42,7 +43,8 @@ export default function CrusherData({ embeddedClients = false }: { embeddedClien
   const isMaterials = cfg.k === "material";
   const isCommission = cfg.k === "commission";
   const isManaged = isMaterials || isCommission;
-  const { user } = useAuth();
+  const { user, currentOrganizationId } = useAuth();
+  const serialSetting = useSammanSerialSetting(currentOrganizationId, isSamman && cfg.k === "serial");
   const tabsHint = prog.key === "samman" ? "السائقين • السريال • الشركات • الموردين • العملاء" : "السائقين • السريال • الشركات • الموردين";
   const [orgId, setOrgId] = useState<string | null>(null);
   const [rows, setRows] = useState<any[]>([]);
@@ -136,6 +138,16 @@ export default function CrusherData({ embeddedClients = false }: { embeddedClien
         </div>) : (<div className="container mx-auto px-4 py-3"><AccountingPageHeader title={<>بيانات {prog.name}</>} titleClassName="text-lg font-bold" description={<p className="text-xs text-muted-foreground">{tabsHint}</p>} /></div>)}
       </header>}
       <main className="container mx-auto px-4 py-6 max-w-4xl space-y-4">
+        {isSamman && cfg.k === "serial" && <div className="flex items-center gap-3 border-b pb-4">
+          <Button size="icon" variant={serialSetting.serialEnabled ? "default" : "outline"}
+            aria-pressed={serialSetting.serialEnabled} aria-label={serialSetting.serialEnabled ? "إيقاف شروط السريال" : "تشغيل شروط السريال"}
+            title={serialSetting.serialEnabled ? "إيقاف شروط السريال" : "تشغيل شروط السريال"}
+            disabled={!serialSetting.ready || serialSetting.saving}
+            onClick={async () => { try { const next = !serialSetting.serialEnabled; await serialSetting.setEnabled(next); toast.success(next ? "تم تشغيل شروط السريال" : "تم إيقاف شروط السريال"); } catch { toast.error("تعذر تغيير إعداد السريال"); } }}>
+            <Power className="h-5 w-5" />
+          </Button>
+          <span role="status" className="font-semibold">{serialSetting.error ? "تعذر تحميل إعداد السريال" : !serialSetting.ready ? "جارٍ تحميل إعداد السريال…" : serialSetting.serialEnabled ? "شروط السريال مفعّلة" : "شروط السريال متوقفة"}</span>
+        </div>}
         {isAddon && <div role="tablist" aria-label="تبويبات الإضافات" className="grid grid-cols-2 gap-2 sm:grid-cols-5">
           {SAMMAN_ADDON_TABS.map((tab) => { const x = allKinds.find((k) => k.k === tab)!; return (
             <Button key={tab} role="tab" aria-selected={tab === cfg.k} variant={tab === cfg.k ? "default" : "outline"} className="h-12 gap-2 font-bold" onClick={() => setSp({ tab })}><x.icon className="h-5 w-5" />{x.t}</Button>); })}

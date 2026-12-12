@@ -4049,6 +4049,30 @@ export type Database = {
         }
         Relationships: []
       }
+      samman_invoice_settings: {
+        Row: {
+          organization_id: string
+          serial_enabled: boolean
+        }
+        ComputedFields: never
+        Insert: {
+          organization_id: string
+          serial_enabled?: boolean
+        }
+        Update: {
+          organization_id?: string
+          serial_enabled?: boolean
+        }
+        Relationships: [
+          {
+            foreignKeyName: "samman_invoice_settings_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: true
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       samman_material_types: {
         Row: {
           created_at: string

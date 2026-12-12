@@ -1,6 +1,14 @@
 import { expect, test } from "bun:test";
 import { serialsAfterInvoice, canSaveSammanShipment, normalizeSammanPreviousSerial, isSammanSerialAvailable } from "./sammanRegistration";
 const ready = { organizationId: "org", clientId: "client", materialId: "material", invoice: { tons: 25, amount: 3137.5 }, loadingPrice: false, serialAvailable: true };
+test("disabling the serial feature permits registration without an available serial", () => {
+  expect(canSaveSammanShipment({ ...ready, serialEnabled: false, serialAvailable: false })).toBe(true);
+  expect(canSaveSammanShipment({ ...ready, serialEnabled: false, organizationId: null })).toBe(false);
+});
+test("enabling the serial feature enforces the available serial rule", () => {
+  expect(canSaveSammanShipment({ ...ready, serialEnabled: true, serialAvailable: false })).toBe(false);
+  expect(canSaveSammanShipment({ ...ready, serialEnabled: true })).toBe(true);
+});
 test("Samman registration requires an available serial without a manual invoice or PDF", () => {
   expect(canSaveSammanShipment(ready)).toBe(true);
   expect(canSaveSammanShipment({ ...ready, serialAvailable: false })).toBe(false);

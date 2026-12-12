@@ -6,6 +6,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { findSammanMaterialPrice } from "@/lib/sammanClientPrices";
 import { calculateSammanInvoice } from "@/lib/sammanPricing";
 import SammanInvoicePreview from "@/components/samman/SammanInvoice";
+import { useSammanSerialSetting } from "@/hooks/useSammanSerialSetting";
 import { canSaveSammanShipment, isSammanSerialAvailable, serialsAfterInvoice } from "@/lib/sammanRegistration";
 import { clientDieselDestination, vehicleOptionLabel } from "@/lib/sammanDiesel";
 import { readAllSammanRows } from "@/lib/sammanClientPrices";
@@ -67,6 +68,7 @@ const Trigger = ({ value, placeholder, onClick }: any) => (
 export default function CrusherPro() {
   const prog = useCrusherProgram();
   const { currentOrganizationId } = useAuth();
+  const serialSetting = useSammanSerialSetting(currentOrganizationId, prog.key === "samman");
   const [orgId, setOrgId] = useState<string | null>(null);
   const [drivers, setDrivers] = useState<string[]>([]);
   const [suppliers, setSuppliers] = useState<string[]>([]);
@@ -149,7 +151,7 @@ export default function CrusherPro() {
   }, [orgId, f.client, f.material, clientIds, materialIds, prog.key]);
 
   useEffect(() => {
-    if (prog.key !== "samman" || !/^\d{8}$/.test(f.prevSerial.trim())) return;
+    if (prog.key !== "samman" || !serialSetting.ready || !serialSetting.serialEnabled || !/^\d{8}$/.test(f.prevSerial.trim())) return;
     let live = true;
     getSammanDriverBySerial(f.prevSerial).then((d) => {
       if (!live || !d) return;
@@ -157,15 +159,15 @@ export default function CrusherPro() {
       setF((p) => ({ ...p, driver: d }));
     });
     return () => { live = false; };
-  }, [f.prevSerial]);
+  }, [f.prevSerial, serialSetting.ready, serialSetting.serialEnabled]);
 
   const net = useMemo(() => num(f.fullW) - num(f.emptyW), [f.fullW, f.emptyW]);
   const pricedInvoice = price !== null && priceKey === selectedPriceKey ? calculateSammanInvoice(price, num(f.emptyW), num(f.fullW)) : null;
   const serialOk = /^\d{8}$/.test(f.prevSerial.trim());
   const serialAvailable = isSammanSerialAvailable(f.prevSerial, serials);
-  const unlocked = prog.key === "samman" ? serialAvailable : serialOk && !!file;
+  const unlocked = prog.key === "samman" ? serialSetting.ready && (!serialSetting.serialEnabled || serialAvailable) : serialOk && !!file;
   const ready = prog.key === "samman"
-    ? canSaveSammanShipment({ organizationId: orgId, clientId: clientIds[f.client], materialId: materialIds[f.material], invoice: pricedInvoice, loadingPrice: loadingPrice, serialAvailable })
+    ? serialSetting.ready && canSaveSammanShipment({ organizationId: orgId, clientId: clientIds[f.client], materialId: materialIds[f.material], invoice: pricedInvoice, loadingPrice: loadingPrice, serialAvailable, serialEnabled: serialSetting.serialEnabled })
     : !!f.invNo.trim() && unlocked;
 
   const addMaterial = () => {
@@ -192,14 +194,14 @@ export default function CrusherPro() {
         exit_at: f.exitDate ? new Date(`${f.exitDate}T${f.exitTime || "00:00"}`).toISOString() : null,
         material_type: f.material || null, client_name: f.client || null, kilometers: num(f.km),
         driver_name: f.driver || null, shipment_number: f.shipment || null, supplier_name: f.supplier || null,
-        invoice_number: f.invNo.trim(), invoice_value: prog.key === "samman" ? (pricedInvoice?.amount ?? 0) : num(f.invValue), previous_serial: f.prevSerial.trim(),
+        invoice_number: f.invNo.trim(), invoice_value: prog.key === "samman" ? (pricedInvoice?.amount ?? 0) : num(f.invValue), previous_serial: prog.key === "samman" && !serialSetting.serialEnabled ? null : f.prevSerial.trim(),
         invoice_pdf_path: path, empty_weight: num(f.emptyW), full_weight: num(f.fullW),
       };
       let data: any;
       if (prog.key === "samman") { const { data: u } = await supabase.auth.getUser(); data = await saveSammanShipment(orgId, u.user?.id ?? null, payload); }
       else { const r = await (supabase as any).from("crusher_shipments").insert(payload).select("serial_number").single(); if (r.error) throw r.error; data = r.data; }
-      toast.success(`تم حفظ الشحنة — السريال الجديد: ${data.serial_number}`);
-      if (prog.key === "samman") { setSavedInvoice(data); setSerials(list => serialsAfterInvoice(list, f.prevSerial, reusableSerials, data.serial_number)); }
+      toast.success(data.serial_number ? `تم حفظ الشحنة — السريال الجديد: ${data.serial_number}` : "تم حفظ الشحنة دون سريال");
+      if (prog.key === "samman") { setSavedInvoice(data); if (data.serial_number) setSerials(list => serialsAfterInvoice(list, f.prevSerial, reusableSerials, data.serial_number)); }
       setSavedSerial({ serial: data.serial_number, prev: f.prevSerial.trim(), inv: data.invoice_number || f.invNo.trim() });
       setF({ ...empty, entryDate: today(), entryTime: nowTime(), prevSerial: "" }); setFile(null); setRefresh((x) => x + 1);
     } catch (e: any) { toast.error(e.message || "تعذر الحفظ"); }
@@ -234,7 +236,7 @@ export default function CrusherPro() {
           </F>
         </Section>
 
-        {prog.key === "samman" && <Section title="رقم السريال" icon={Hash} tone="blue">
+        {prog.key === "samman" && serialSetting.serialEnabled && <Section title="رقم السريال" icon={Hash} tone="blue">
           <F label="رقم السريال المتاح" required><Input aria-label="رقم السريال المتاح" inputMode="numeric" maxLength={8} className={inp} value={f.prevSerial} onChange={set("prevSerial")} placeholder="8 أرقام" list="samman-available-serials" />
           <datalist id="samman-available-serials">{serials.map(code => <option key={code} value={code} />)}</datalist></F>
           <p className={serialAvailable ? "text-primary font-bold" : "text-muted-foreground"}>{serialAvailable ? (reusableSerials.includes(f.prevSerial.trim()) ? "سريال متعدد الاستخدام — تم فتح بيانات الفاتورة" : "السريال متاح — تم فتح بيانات الفاتورة") : f.prevSerial ? "السريال غير متاح أو غير صحيح" : "أدخل سريالًا متاحًا"}</p>
@@ -387,7 +389,7 @@ export default function CrusherPro() {
         <DialogContent dir="rtl" className="max-w-sm text-center">
           <DialogHeader><DialogTitle className="text-center">تم حفظ الفاتورة — السريال الجديد</DialogTitle></DialogHeader>
           {savedSerial && (<div className="flex flex-col items-center gap-3">
-            <div className="text-4xl font-bold tracking-widest text-foreground">{savedSerial.serial}</div>
+            <div className="text-4xl font-bold tracking-widest text-foreground">{savedSerial.serial || "بدون سريال"}</div>
             {prog.key === "samman" && <p className="font-bold">رقم الفاتورة: {savedSerial.inv}</p>}
             <div className="rounded-lg bg-card p-3 border"><QRCodeSVG value={`INV:${savedSerial.inv}|SN:${savedSerial.serial}|PREV:${savedSerial.prev}`} size={150} /></div>
             {prog.key !== "samman" && <p className="text-sm text-muted-foreground">أدخل هذا الرقم في حقل السريال عند إنشاء الفاتورة التالية (تمت تعبئته تلقائيًا).</p>}

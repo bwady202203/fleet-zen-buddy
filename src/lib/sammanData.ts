@@ -83,7 +83,7 @@ async function findOrCreate(kind: string, orgId: string, name: string | null) {
 
 export async function saveSammanShipment(orgId: string, userId: string | null, v: any) {
   const prev = normalizeSammanPreviousSerial(v.previous_serial);
-  if (!prev) throw new Error("أدخل رقم سريال متاح");
+  // The insert trigger applies the company's current serial setting atomically.
   const [company_id, client_id, supplier_id, material_type_id, driver_id] = await Promise.all([
     findOrCreate("company", orgId, v.establishment), findOrCreate("client", orgId, v.client_name),
     findOrCreate("supplier", orgId, v.supplier_name), findOrCreate("material", orgId, v.material_type),
