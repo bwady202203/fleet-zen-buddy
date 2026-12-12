@@ -8,20 +8,20 @@ const rules = [
 ];
 
 test("net weight in kilograms is converted to tons", () => {
-  expect(sammanNetTons("15000", "39500")).toBe(24.5);
+  expect(sammanNetTons("24500")).toBe(24.5);
 });
 
 test("commission follows the weight range of the net weight", () => {
-  expect(calculateSammanCommission("15000", "39500", rules)).toBe(40);
-  expect(calculateSammanCommission("15000", "40000", rules)).toBe(60);
+  expect(calculateSammanCommission("24500", rules)).toBe(40);
+  expect(calculateSammanCommission("25000", rules)).toBe(60);
 });
 
 test("a rule for the chosen route wins over the general rule", () => {
-  expect(calculateSammanCommission("15000", "39500", rules, "ينبع", "الدمام")).toBe(90);
+  expect(calculateSammanCommission("24500", rules, "ينبع", "الدمام")).toBe(90);
 });
 
 test("no commission without a positive net weight or a matching rule", () => {
-  expect(calculateSammanCommission("", "39500", rules)).toBeNull();
-  expect(calculateSammanCommission("20000", "20000", rules)).toBeNull();
-  expect(calculateSammanCommission("15000", "39500", [])).toBeNull();
+  expect(calculateSammanCommission("", rules)).toBeNull();
+  expect(calculateSammanCommission("0", rules)).toBeNull();
+  expect(calculateSammanCommission("24500", [])).toBeNull();
 });

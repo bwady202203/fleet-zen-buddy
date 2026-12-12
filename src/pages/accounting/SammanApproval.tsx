@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { CheckCircle2, Search, Save, ClipboardCheck } from "lucide-react";
+import { CheckCircle2, Search, Save, ClipboardCheck, Printer } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -11,8 +11,7 @@ import SammanReturnLink from "@/components/samman/SammanReturnLink";
 import { approveSammanShipment, findSammanInvoices } from "@/lib/sammanApprovals";
 import { sammanApprovalSchema } from "@/lib/sammanApprovalValidation";
 import { SAMMAN_KINDS } from "@/lib/sammanData";
-import { findSammanMaterialPrice } from "@/lib/sammanClientPrices";
-import { calculateSammanInvoice } from "@/lib/sammanPricing";
+import SammanInvoicePreview from "@/components/samman/SammanInvoice";
 import { calculateSammanCommission, sammanNetTons } from "@/lib/sammanCommission";
 import { useTransportCommissionRules } from "@/components/loads/TransportCommissionRules";
 import { TransportLocationSelect } from "@/components/loads/TransportContacts";
@@ -29,8 +28,7 @@ const fields = [
   { key: "invoice_number", label: "رقم الفاتورة" }, { key: "shipment_number", label: "رقم الشاحنة / الشحنة" },
   { key: "entry_date", label: "تاريخ ووقت الدخول", type: "datetime-local" },
   { key: "exit_date", label: "تاريخ ووقت الخروج", type: "datetime-local" },
-  { key: "kilometers", label: "الكيلومترات", numeric: true }, { key: "invoice_value", label: "قيمة الفاتورة", numeric: true },
-  { key: "empty_weight", label: "الوزن الفارغ (كجم)", numeric: true }, { key: "full_weight", label: "الوزن القائم (كجم)", numeric: true },
+  { key: "kilometers", label: "الكيلومترات", numeric: true }, { key: "net_weight", label: "الوزن الصافي (كجم)", numeric: true },
 ];
 const localDate = (value: string | null) => {
   if (!value) return "";
@@ -50,23 +48,9 @@ export default function SammanApproval() {
   const [options, setOptions] = useState<Record<string, any[]>>({});
   const [busy, setBusy] = useState(false);
   const [searched, setSearched] = useState(false);
-  const [price, setPrice] = useState<number | null>(null);
-  const [priceBusy, setPriceBusy] = useState(false);
+  const [preview, setPreview] = useState(false);
 
-  useEffect(() => {
-    setPrice(null);
-    if (!selected?.auto_invoice_number || !currentOrganizationId) return;
-    if (draft.client_id === selected.client_id && draft.material_type_id === selected.material_type_id && selected.price_per_ton !== null) {
-      setPrice(Number(selected.price_per_ton)); setPriceBusy(false); return;
-    }
-    if (!draft.client_id || !draft.material_type_id) { setPriceBusy(false); return; }
-    let active = true; setPriceBusy(true);
-    findSammanMaterialPrice(currentOrganizationId, draft.client_id, draft.material_type_id)
-      .then((p) => { if (active) setPrice(p); }).catch((e) => { if (active) toast.error(e.message); })
-      .finally(() => { if (active) setPriceBusy(false); });
-    return () => { active = false; };
-  }, [selected, currentOrganizationId, draft.client_id, draft.material_type_id]);
-  const pricing = price !== null ? calculateSammanInvoice(price, Number((draft.empty_weight || "0").replace(",", ".")), Number((draft.full_weight || "0").replace(",", "."))) : null;
+  const liveCommission = calculateSammanCommission(draft.net_weight || "", rules.data ?? [], route.from, route.to);
 
   useEffect(() => {
     setSelected(null); setMatches([]); setSearched(false);
@@ -90,9 +74,10 @@ export default function SammanApproval() {
 
   const selectShipment = (row: any) => {
     setSelected(row);
-    if (row.id !== selected?.id) setRoute({ from: "", to: "" });
+    setRoute({ from: row.commission_from || "", to: row.commission_to || "" });
     const next: Record<string, string> = {};
     [...fields, ...relations].forEach(({ key }) => { next[key] = key.endsWith("_date") ? localDate(row[key]) : String(row[key] ?? ""); });
+    next.net_weight = String(Number(row.full_weight || 0) - Number(row.empty_weight || 0));
     setDraft(next);
   };
   const search = async () => {
@@ -107,13 +92,17 @@ export default function SammanApproval() {
   };
   const approve = async () => {
     if (!selected || !currentOrganizationId || selected.organization_id !== currentOrganizationId) return;
-    if (selected.auto_invoice_number && (!pricing || priceBusy)) { toast.error("سجّل سعر المادة للعميل وراجع الأوزان"); return; }
-    const parsed = sammanApprovalSchema.safeParse(selected.auto_invoice_number ? { ...draft, invoice_value: String(pricing?.amount) } : draft);
+    const parsed = sammanApprovalSchema.safeParse(draft);
     if (!parsed.success) { toast.error(parsed.error.issues[0]?.message || "راجع بيانات الشحنة"); return; }
     setBusy(true);
     try {
+      const { net_weight, ...changes } = parsed.data;
+      const emptyKg = Number(selected.empty_weight || 0);
       const saved = await approveSammanShipment(selected.id, {
-        ...parsed.data,
+        ...changes,
+        // Only the net weight is edited: the stored empty weight stays and the full weight follows it.
+        empty_weight: emptyKg, full_weight: emptyKg + net_weight,
+        commission_amount: liveCommission ?? "", commission_from: route.from, commission_to: route.to,
         entry_date: new Date(parsed.data.entry_date).toISOString(),
         exit_date: parsed.data.exit_date ? new Date(parsed.data.exit_date).toISOString() : "",
       });
@@ -123,6 +112,11 @@ export default function SammanApproval() {
     finally { setBusy(false); }
   };
   const approved = selected?.approval_status === "approved";
+  const previewRow = selected && (approved ? selected : (() => {
+    const emptyKg = Number(selected.empty_weight || 0);
+    const net = Number((draft.net_weight || "0").replace(",", "."));
+    return { ...selected, full_weight: emptyKg + (Number.isFinite(net) ? net : 0), commission_amount: liveCommission };
+  })());
 
   return <div className="samman-theme samman-page min-h-screen" dir="rtl">
     <SammanNavigation />
@@ -154,32 +148,32 @@ export default function SammanApproval() {
               <option value="">—</option>{(options[r.key] || []).map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
             </select></div>)}
           {fields.map((f) => <div className="space-y-2" key={f.key}><Label htmlFor={f.key}>{f.label}</Label>
-            <Input id={f.key} type={f.type || "text"} inputMode={f.numeric ? "decimal" : undefined} readOnly={selected.auto_invoice_number && ["invoice_number", "invoice_value"].includes(f.key)} value={f.key === "invoice_value" && selected.auto_invoice_number ? pricing?.amount.toFixed(2) ?? "" : draft[f.key] || ""} onChange={(e) => setDraft((d) => ({ ...d, [f.key]: e.target.value }))} /></div>)}
+            <Input id={f.key} type={f.type || "text"} inputMode={f.numeric ? "decimal" : undefined} readOnly={selected.auto_invoice_number && f.key === "invoice_number"} value={draft[f.key] || ""} onChange={(e) => setDraft((d) => ({ ...d, [f.key]: e.target.value }))} /></div>)}
         </fieldset>
-        <div className="flex flex-wrap items-center justify-between gap-3 border-y py-4"><span className="font-bold">الوزن الصافي: {(Number((draft.full_weight || "0").replace(",", ".")) - Number((draft.empty_weight || "0").replace(",", "."))).toLocaleString("ar-SA")} كجم</span>
-          <span className="text-sm text-muted-foreground">السريال: {selected.serial_number || "—"}</span></div>
+        <div className="border-y py-4"><span className="text-sm text-muted-foreground">السريال: {selected.serial_number || "—"}</span></div>
         {(() => {
-          const tons = sammanNetTons(draft.empty_weight || "", draft.full_weight || "");
-          const commission = calculateSammanCommission(draft.empty_weight || "", draft.full_weight || "", rules.data ?? [], route.from, route.to);
+          const tons = sammanNetTons(draft.net_weight || "");
+          const commission = approved ? (selected.commission_amount ?? null) : liveCommission;
           return <section aria-label="عمولة السائق" className="space-y-4 rounded-md border p-4">
             <h3 className="font-bold">عمولة السائق حسب شروط العمولات</h3>
             <div className="grid gap-4 sm:grid-cols-2">
               {([["from", "من موقع"], ["to", "إلى موقع"]] as const).map(([key, label]) => <div className="min-w-0 space-y-2" key={key}>
                 <Label htmlFor={`commission-${key}`}>{label}</Label>
                 <TransportLocationSelect id={`commission-${key}`} label={label} value={route[key]} onChange={(name) => setRoute((r) => ({ ...r, [key]: name }))}
-                  organizationId={currentOrganizationId} userId={user?.id} canCreate allLocations />
+                  organizationId={currentOrganizationId} userId={user?.id} canCreate allLocations disabled={busy || approved} />
               </div>)}
             </div>
             <p role="status" className="font-semibold">
               الوزن الصافي: {tons === null ? "—" : `${tons.toLocaleString("en-US", { maximumFractionDigits: 3 })} طن`} — عمولة السائق:{" "}
-              <span data-testid="samman-commission" className="font-bold text-primary">{rules.isLoading ? "جارٍ التحميل…" : rules.isError ? "تعذر تحميل الشروط" : commission === null ? "لا يوجد شرط مطابق" : `${commission.toLocaleString("en-US")} ريال`}</span>
+              <span data-testid="samman-commission" className="font-bold text-primary">{!approved && rules.isLoading ? "جارٍ التحميل…" : !approved && rules.isError ? "تعذر تحميل الشروط" : commission === null ? "لا يوجد شرط مطابق" : `${Number(commission).toLocaleString("en-US")} ريال`}</span>
             </p>
           </section>;
         })()}
-        {selected.auto_invoice_number && <p className="font-semibold">سعر الطن: {priceBusy ? "جارٍ التحميل…" : price ?? "غير مسجل"} ر.س — كمية الأطنان: {pricing?.tons.toLocaleString("ar-SA") ?? "—"}</p>}
         {approved ? <div className="flex flex-wrap items-center gap-4"><p role="status" className="font-semibold">تم اعتماد الشحنة — {new Date(selected.approved_at).toLocaleString("ar-SA")}</p>
           <Button asChild variant="outline"><Link to={`/samman/approved-shipments?invoice=${encodeURIComponent(selected.invoice_number)}`}>عرض في تقرير الشحنات المعتمدة</Link></Button></div>
           : <Button onClick={approve} disabled={busy} className="gap-2"><Save className="h-4 w-4" />{busy ? "جارٍ الاعتماد…" : "حفظ التعديلات واعتماد الشحنة"}</Button>}
+        <Button variant="outline" className="gap-2" onClick={() => setPreview(true)}><Printer className="h-4 w-4" />معاينة وطباعة</Button>
+        {preview && previewRow && <SammanInvoicePreview row={previewRow} onClose={() => setPreview(false)} />}
       </section>}
     </main>
   </div>;

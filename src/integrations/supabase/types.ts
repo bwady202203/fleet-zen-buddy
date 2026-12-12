@@ -4178,6 +4178,9 @@ export type Database = {
           auto_invoice_number: boolean
           client_id: string | null
           client_name: string | null
+          commission_amount: number | null
+          commission_from: string | null
+          commission_to: string | null
           company_id: string | null
           company_name: string | null
           company_registration: string | null
@@ -4228,6 +4231,9 @@ export type Database = {
           auto_invoice_number?: boolean
           client_id?: string | null
           client_name?: string | null
+          commission_amount?: number | null
+          commission_from?: string | null
+          commission_to?: string | null
           company_id?: string | null
           company_name?: string | null
           company_registration?: string | null
@@ -4277,6 +4283,9 @@ export type Database = {
           auto_invoice_number?: boolean
           client_id?: string | null
           client_name?: string | null
+          commission_amount?: number | null
+          commission_from?: string | null
+          commission_to?: string | null
           company_id?: string | null
           company_name?: string | null
           company_registration?: string | null

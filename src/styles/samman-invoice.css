@@ -12,7 +12,7 @@
 .si-line span { color:hsl(var(--statement-muted)); font-size:11px; }
 .si-line strong { font-weight:600; }
 .si-section-title { text-align:center; font-size:16px; font-weight:800; margin:5mm 0 3mm; }
-.si-weights { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:4mm; }
+.si-weights { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:4mm; }
 .si-weights section { text-align:center; border:2px solid hsl(var(--statement-line)); padding:4mm; border-radius:6px; background:hsl(var(--statement-soft)); }
 .si-weights strong { display:block; font-size:23px; margin:2mm 0; font-weight:800; color:hsl(var(--statement-accent)); }
 .si-weights small { color:hsl(var(--statement-muted)); }
