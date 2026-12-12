@@ -12,9 +12,8 @@ import { approveSammanShipment, findSammanInvoices } from "@/lib/sammanApprovals
 import { sammanApprovalSchema } from "@/lib/sammanApprovalValidation";
 import { SAMMAN_KINDS } from "@/lib/sammanData";
 import SammanInvoicePreview from "@/components/samman/SammanInvoice";
-import { calculateSammanCommission, sammanNetTons } from "@/lib/sammanCommission";
+import { calculateSammanCommission, sammanNetTons, sammanApprovalRoute } from "@/lib/sammanCommission";
 import { useTransportCommissionRules } from "@/components/loads/TransportCommissionRules";
-import { TransportLocationSelect } from "@/components/loads/TransportContacts";
 import { toast } from "sonner";
 
 const relations = [
@@ -37,9 +36,8 @@ const localDate = (value: string | null) => {
 };
 
 export default function SammanApproval() {
-  const { currentOrganizationId, user } = useAuth();
+  const { currentOrganizationId } = useAuth();
   const rules = useTransportCommissionRules(currentOrganizationId, true, "samman_commission_rules");
-  const [route, setRoute] = useState({ from: "", to: "" });
   const [params] = useSearchParams();
   const [invoice, setInvoice] = useState(params.get("invoice") || "");
   const [matches, setMatches] = useState<any[]>([]);
@@ -50,6 +48,9 @@ export default function SammanApproval() {
   const [searched, setSearched] = useState(false);
   const [preview, setPreview] = useState(false);
 
+  const approved = selected?.approval_status === "approved";
+  const route = approved ? { from: selected.commission_from || "", to: selected.commission_to || "" }
+    : sammanApprovalRoute(options.client_id?.find((client) => client.id === draft.client_id));
   const liveCommission = calculateSammanCommission(draft.net_weight || "", rules.data ?? [], route.from, route.to);
 
   useEffect(() => {
@@ -60,13 +61,13 @@ export default function SammanApproval() {
       const cfg = SAMMAN_KINDS[relation.kind];
       const rows: any[] = [];
       for (let offset = 0; ; offset += 1000) {
-        const { data, error } = await (supabase as any).from(cfg.table).select(`id,${cfg.name}`)
+        const { data, error } = await (supabase as any).from(cfg.table).select(`id,${cfg.name}${relation.kind === "client" ? ",diesel_city" : ""}`)
           .eq("organization_id", currentOrganizationId).order(cfg.name).order("id").range(offset, offset + 999);
         if (error) throw error;
         rows.push(...(data || []));
         if (!data || data.length < 1000) break;
       }
-      return [relation.key, rows.map((r) => ({ id: r.id, name: r[cfg.name] }))] as const;
+      return [relation.key, rows.map((r) => ({ id: r.id, name: r[cfg.name], diesel_city: r.diesel_city }))] as const;
     })).then((entries) => { if (active) setOptions(Object.fromEntries(entries)); })
       .catch((error) => { if (active) toast.error(error.message); });
     return () => { active = false; };
@@ -74,7 +75,6 @@ export default function SammanApproval() {
 
   const selectShipment = (row: any) => {
     setSelected(row);
-    setRoute({ from: row.commission_from || "", to: row.commission_to || "" });
     const next: Record<string, string> = {};
     [...fields, ...relations].forEach(({ key }) => { next[key] = key.endsWith("_date") ? localDate(row[key]) : String(row[key] ?? ""); });
     next.net_weight = String(Number(row.full_weight || 0) - Number(row.empty_weight || 0));
@@ -111,11 +111,17 @@ export default function SammanApproval() {
     } catch (error: any) { toast.error(error.message); }
     finally { setBusy(false); }
   };
-  const approved = selected?.approval_status === "approved";
   const previewRow = selected && (approved ? selected : (() => {
     const emptyKg = Number(selected.empty_weight || 0);
     const net = Number((draft.net_weight || "0").replace(",", "."));
-    return { ...selected, full_weight: emptyKg + (Number.isFinite(net) ? net : 0), commission_amount: liveCommission };
+    const relationNames = Object.fromEntries(relations.map((r) => [
+      r.key === "company_id" ? "establishment" : r.key === "material_type_id" ? "material_type" : r.key.replace("_id", "_name"),
+      options[r.key]?.find((item) => item.id === draft[r.key])?.name || "",
+    ]));
+    return { ...selected, ...relationNames, shipment_number: draft.shipment_number,
+      entry_at: draft.entry_date, exit_at: draft.exit_date, kilometers: draft.kilometers,
+      full_weight: emptyKg + (Number.isFinite(net) ? net : 0), commission_amount: liveCommission,
+      commission_from: route.from, commission_to: route.to };
   })());
 
   return <div className="samman-theme samman-page min-h-screen" dir="rtl">
@@ -159,8 +165,7 @@ export default function SammanApproval() {
             <div className="grid gap-4 sm:grid-cols-2">
               {([["from", "من موقع"], ["to", "إلى موقع"]] as const).map(([key, label]) => <div className="min-w-0 space-y-2" key={key}>
                 <Label htmlFor={`commission-${key}`}>{label}</Label>
-                <TransportLocationSelect id={`commission-${key}`} label={label} value={route[key]} onChange={(name) => setRoute((r) => ({ ...r, [key]: name }))}
-                  organizationId={currentOrganizationId} userId={user?.id} canCreate allLocations disabled={busy || approved} />
+                <Input id={`commission-${key}`} readOnly value={route[key]} placeholder={key === "to" ? "موقع العميل غير مسجل" : "غير مسجل"} />
               </div>)}
             </div>
             <p role="status" className="font-semibold">
