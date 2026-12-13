@@ -54,6 +54,7 @@ import {
   useSidebar,
 } from "@/components/ui/sidebar";
 import { usePermissions } from "@/contexts/PermissionsContext";
+import { useLanguage } from "@/contexts/LanguageContext";
 import plaqueAsset from "@/assets/manager-plaque-gold-trimmed.png.asset.json";
 import { cn } from "@/lib/utils";
 import wizerLogo from "@/assets/wizer-logo.png.asset.json";
@@ -528,6 +529,7 @@ interface SystemNavigationSidebarProps {
 export function SystemNavigationSidebar({ onExportFleet }: SystemNavigationSidebarProps) {
   const location = useLocation();
   const { hasPermission, isSammanOnly } = usePermissions();
+  const { t } = useLanguage();
   const { state, setOpen, setOpenMobile, isMobile, toggleSidebar } = useSidebar();
   // على الجوال تُعرض القائمة كورقة بعرض كامل دائمًا، ولا تنطبق عليها حالة الطي الخاصة بسطح المكتب
   const collapsed = !isMobile && state === "collapsed";
@@ -575,8 +577,8 @@ export function SystemNavigationSidebar({ onExportFleet }: SystemNavigationSideb
           </span>
           {!collapsed && (
             <span className="min-w-0">
-              <span className="block truncate text-base font-bold">نظام الإدارة المتكامل</span>
-              <span className="block truncate text-sm text-muted-foreground">القائمة السريعة</span>
+              <span className="block truncate text-base font-bold">{t("نظام الإدارة المتكامل")}</span>
+              <span className="block truncate text-sm text-muted-foreground">{t("القائمة السريعة")}</span>
             </span>
           )}
         </NavLink>
@@ -591,7 +593,7 @@ export function SystemNavigationSidebar({ onExportFleet }: SystemNavigationSideb
           )}
         >
           {collapsed ? <PanelRightOpen className="h-4 w-4" /> : <PanelRightClose className="h-4 w-4" />}
-          {!collapsed && <span>طي القائمة</span>}
+          {!collapsed && <span>{t("طي القائمة")}</span>}
         </button>
         {/* لوحة «صُنِعَ بِإِتْقَان»: داخل الشريط فوق أيقونة الرئيسية، بمحاذاة عمود الأيقونات */}
         <div dir="ltr" className={cn("pointer-events-none -mt-1 flex w-full items-end justify-end", collapsed && "hidden")}>
@@ -629,7 +631,7 @@ export function SystemNavigationSidebar({ onExportFleet }: SystemNavigationSideb
                         <GroupIcon className="h-6 w-6" />
                       </span>
                       {!collapsed && (
-                        <span className="flex-1 text-right text-[15px] font-bold tracking-wide">{group.title}</span>
+                        <span className="flex-1 text-right text-[15px] font-bold tracking-wide">{t(group.title)}</span>
                       )}
                     </>
                   );
@@ -639,7 +641,7 @@ export function SystemNavigationSidebar({ onExportFleet }: SystemNavigationSideb
                         asChild
                         size="lg"
                         isActive={false}
-                        tooltip={{ children: group.title, side: "left" }}
+                        tooltip={{ children: t(group.title), side: "left" }}
                         className={cn(
                           "group/nav h-14 cursor-pointer justify-start gap-3 rounded-2xl border-r-4 border-transparent bg-transparent transition-all duration-300 active:scale-95",
                           colors.hover,
@@ -667,7 +669,7 @@ export function SystemNavigationSidebar({ onExportFleet }: SystemNavigationSideb
                         <SidebarMenuButton
                           size="lg"
                           isActive={false}
-                          tooltip={{ children: group.title, side: "left" }}
+                          tooltip={{ children: t(group.title), side: "left" }}
                           className={cn(
                             "group/nav h-14 cursor-pointer justify-start gap-3 rounded-2xl border-r-4 border-transparent bg-transparent transition-all duration-300 active:scale-95",
                             colors.hover,
@@ -682,7 +684,7 @@ export function SystemNavigationSidebar({ onExportFleet }: SystemNavigationSideb
                           >
                             <GroupIcon className="h-6 w-6" />
                           </span>
-                          {!collapsed && <span className="flex-1 text-right text-[15px] font-bold tracking-wide">{group.title}</span>}
+                          {!collapsed && <span className="flex-1 text-right text-[15px] font-bold tracking-wide">{t(group.title)}</span>}
                           {!collapsed && (
                             <ChevronDown className={cn("h-4 w-4 transition-transform", groupOpen && "rotate-180")} />
                           )}
@@ -701,7 +703,7 @@ export function SystemNavigationSidebar({ onExportFleet }: SystemNavigationSideb
                                 <SidebarMenuSubButton asChild isActive={active} className={cn("h-10 transition-colors", colors.hover)}>
                                   <NavLink to={child.path} onClick={closeMobile}>
                                     {ChildIcon && <ChildIcon className="h-5 w-5" />}
-                                    <span className="text-sm font-semibold">{child.title}</span>
+                                    <span className="text-sm font-semibold">{t(child.title)}</span>
                                   </NavLink>
                                 </SidebarMenuSubButton>
                               </SidebarMenuSubItem>
@@ -715,7 +717,7 @@ export function SystemNavigationSidebar({ onExportFleet }: SystemNavigationSideb
                               >
                                 <button type="button" onClick={onExportFleet}>
                                   <FileSpreadsheet className="h-4 w-4" />
-                                  <span>تصدير المركبات Excel</span>
+                                  <span>{t("تصدير المركبات Excel")}</span>
                                 </button>
                               </SidebarMenuSubButton>
                             </SidebarMenuSubItem>

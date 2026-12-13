@@ -1,4 +1,5 @@
-import { LogOut, Download, Clock, User, ArrowRight, PieChart, Building2 } from "lucide-react";
+import { LogOut, Download, Clock, User, ArrowRight, PieChart, Building2, Languages } from "lucide-react";
+import { useLanguage } from "@/contexts/LanguageContext";
 import { Button } from "@/components/ui/button";
 import { SafeSidebarTrigger } from "@/components/SafeSidebarTrigger";
 import { useAuth } from "@/contexts/AuthContext";
@@ -16,6 +17,7 @@ import wizerLogo from "@/assets/wizer-logo.png.asset.json";
 export const SystemIconsBar = () => {
   const { signOut, user, userRole } = useAuth();
   const { isSammanOnly } = usePermissions();
+  const { language, toggleLanguage, t } = useLanguage();
   const navigate = useNavigate();
   const location = useLocation();
   const isHome = location.pathname === "/";
@@ -182,9 +184,21 @@ export const SystemIconsBar = () => {
                 title="رجوع"
               >
                 <ArrowRight className="h-4 w-4" />
-                <span className="text-xs sm:text-sm font-medium">رجوع</span>
+                <span className="text-xs sm:text-sm font-medium">{t("رجوع")}</span>
               </Button>
             )}
+            <Button
+              type="button"
+              onClick={toggleLanguage}
+              variant="outline"
+              size="sm"
+              className="h-8 gap-1.5 border-primary/30 hover:bg-primary/10"
+              title={language === "ar" ? "Switch icons to English" : "عرض الأيقونات بالعربية"}
+              aria-label={language === "ar" ? "Switch icons to English" : "عرض الأيقونات بالعربية"}
+            >
+              <Languages className="h-4 w-4" />
+              <span className="text-xs sm:text-sm font-bold">{language === "ar" ? "English" : "العربية"}</span>
+            </Button>
             <div className="flex items-center gap-1 sm:gap-2">
               <span className="font-semibold text-xs sm:text-sm">الهجري:</span>
               <span className="text-xs sm:text-sm">{hijriDateStr}</span>

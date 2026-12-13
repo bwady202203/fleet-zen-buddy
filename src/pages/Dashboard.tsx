@@ -4,6 +4,7 @@ import { Calculator, Contact, Users, Package, Truck, LogOut, Sparkles, Wallet, F
 import { Link, useSearchParams } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { usePermissions } from "@/contexts/PermissionsContext";
+import { useLanguage } from "@/contexts/LanguageContext";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { TabBurst } from "@/components/ui/tab-burst";
 import { StatsCard } from "@/components/StatsCard";
@@ -22,6 +23,7 @@ const CrusherData = lazy(() => import("@/pages/accounting/CrusherData"));
 const Dashboard = () => {
   const { signOut, user, userRole } = useAuth();
   const { hasPermission, isSammanOnly } = usePermissions();
+  const { t } = useLanguage();
   const [searchParams, setSearchParams] = useSearchParams();
   const activeTab = searchParams.get("tab") || "overview";
   useEffect(() => {
@@ -114,7 +116,7 @@ const Dashboard = () => {
       <main className="container mx-auto px-4 py-8 sm:py-10">
         <div className="dashboard-home-heading relative mb-8 text-center">
           <h1 className="mb-2 text-3xl font-bold text-foreground sm:text-4xl">
-            نظام الإدارة المتكامل
+            {t("نظام الإدارة المتكامل")}
           </h1>
           <div className="dashboard-heading-rule" aria-hidden="true"><span /><Sparkles className="h-5 w-5" /><span /></div>
         </div>
@@ -127,27 +129,27 @@ const Dashboard = () => {
               className="dashboard-custody-button shrink-0 gap-2"
             >
               <Wallet className="h-4 w-4" />
-              طلب عهدة
+              {t("طلب عهدة")}
             </Button>
           </div>
             <TabsList className="dashboard-navigation-grid mb-8 h-auto w-full overflow-visible">
-            <TabsTrigger value="notebook" className="home-tab-notebook flex-1 gap-2"><span className="tab-ring" aria-hidden="true" /><TabBurst /><FileText className="h-7 w-7" />المفكرة</TabsTrigger>
+            <TabsTrigger value="notebook" className="home-tab-notebook flex-1 gap-2"><span className="tab-ring" aria-hidden="true" /><TabBurst /><FileText className="h-7 w-7" />{t("المفكرة")}</TabsTrigger>
             <TabsTrigger value="overview" className="flex-1 gap-2"><span className="tab-ring" aria-hidden="true" />
-                <TabBurst /><Activity className="h-7 w-7" aria-hidden="true" />نظرة سريعة</TabsTrigger>
+                <TabBurst /><Activity className="h-7 w-7" aria-hidden="true" />{t("نظرة سريعة")}</TabsTrigger>
             <TabsTrigger value="accounting" className="flex-1 gap-2"><span className="tab-ring" aria-hidden="true" />
-                <TabBurst /><Calculator className="h-7 w-7" aria-hidden="true" />المحاسبة</TabsTrigger>
+                <TabBurst /><Calculator className="h-7 w-7" aria-hidden="true" />{t("المحاسبة")}</TabsTrigger>
             <TabsTrigger value="loads" className="flex-1 gap-2"><span className="tab-ring" aria-hidden="true" />
-                <TabBurst /><Package className="h-7 w-7" aria-hidden="true" />إدارة الحمولات</TabsTrigger>
+                <TabBurst /><Package className="h-7 w-7" aria-hidden="true" />{t("إدارة الحمولات")}</TabsTrigger>
             <TabsTrigger value="fleet" className="flex-1 gap-2"><span className="tab-ring" aria-hidden="true" />
-                <TabBurst /><Truck className="h-7 w-7" aria-hidden="true" />الأسطول</TabsTrigger>
+                <TabBurst /><Truck className="h-7 w-7" aria-hidden="true" />{t("الأسطول")}</TabsTrigger>
             <TabsTrigger value="hr" className="flex-1 gap-2"><span className="tab-ring" aria-hidden="true" />
-                <TabBurst /><Users className="h-7 w-7" aria-hidden="true" />الموارد البشرية</TabsTrigger>
+                <TabBurst /><Users className="h-7 w-7" aria-hidden="true" />{t("الموارد البشرية")}</TabsTrigger>
             <TabsTrigger value="favorites" className="flex-1 gap-2"><span className="tab-ring" aria-hidden="true" />
-                <TabBurst /><Star className="h-7 w-7" aria-hidden="true" />المفضلة</TabsTrigger>
+                <TabBurst /><Star className="h-7 w-7" aria-hidden="true" />{t("المفضلة")}</TabsTrigger>
             <TabsTrigger value="samman" className="flex-1 gap-2"><span className="tab-ring" aria-hidden="true" />
-                <TabBurst /><Building2 className="h-7 w-7" aria-hidden="true" />برنامج الصمان</TabsTrigger>
+                <TabBurst /><Building2 className="h-7 w-7" aria-hidden="true" />{t("برنامج الصمان")}</TabsTrigger>
             <TabsTrigger value="statistics" className="flex-1 gap-2"><span className="tab-ring" aria-hidden="true" />
-                <TabBurst /><BarChart3 className="h-7 w-7" aria-hidden="true" />الإحصائيات</TabsTrigger>
+                <TabBurst /><BarChart3 className="h-7 w-7" aria-hidden="true" />{t("الإحصائيات")}</TabsTrigger>
               <TabsTrigger
                 value="crusherData"
                 className="gap-2 px-8"
@@ -155,19 +157,19 @@ const Dashboard = () => {
                 <span className="tab-ring" aria-hidden="true" />
                 <TabBurst />
                 <Building2 className="h-7 w-7" aria-hidden="true" />
-                بيانات الكسارة
+                {t("بيانات الكسارة")}
               </TabsTrigger>
               <TabsTrigger value="groupApp" className="home-tab-group-app gap-2 px-8">
                 <span className="tab-ring" aria-hidden="true" />
                 <TabBurst />
                 <Layers className="h-7 w-7" />
-                برنامج المجمعة
+                {t("برنامج المجمعة")}
               </TabsTrigger>
               <TabsTrigger value="clients" className="gap-2 px-8">
                 <span className="tab-ring" aria-hidden="true" />
                 <TabBurst />
                 <Contact className="h-7 w-7" />
-                العملاء
+                {t("العملاء")}
               </TabsTrigger>
             </TabsList>
 
@@ -245,7 +247,7 @@ const Dashboard = () => {
                       <div className="samman-home-icon home-shortcut-icon">
                         {item.icon ? <item.icon className="h-12 w-12" /> : <Truck className="h-12 w-12" />}
                       </div>
-                      <span className="font-semibold">{item.title}</span>
+                      <span className="font-semibold">{t(item.title)}</span>
                     </CardContent>
                   </Card>
                 </Link>
@@ -267,8 +269,8 @@ const Dashboard = () => {
 
           <TabsContent value="crusherData" dir="rtl">
             <div className="mb-4 text-center">
-              <h2 className="text-2xl font-bold mb-1">بيانات الكسارة</h2>
-              <p className="text-muted-foreground text-sm">السائقين • السريال نمبر • الشركات • الموردين</p>
+              <h2 className="text-2xl font-bold mb-1">{t("بيانات الكسارة")}</h2>
+              <p className="text-muted-foreground text-sm">{t("السائقين • السريال نمبر • الشركات • الموردين")}</p>
             </div>
             <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
               {[
@@ -283,7 +285,7 @@ const Dashboard = () => {
                       <div className="home-shortcut-icon">
                         <item.icon className="h-12 w-12" />
                       </div>
-                      <span className="font-semibold">{item.title}</span>
+                      <span className="font-semibold">{t(item.title)}</span>
                     </CardContent>
                   </Card>
                 </Link>

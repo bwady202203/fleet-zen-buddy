@@ -3,6 +3,7 @@ import { LayoutGrid } from "lucide-react";
 import { fleetIconByTitle } from "@/components/dashboard/FleetIcons";
 import { navigationGroups } from "@/components/SystemNavigationSidebar";
 import { usePermissions } from "@/contexts/PermissionsContext";
+import { useLanguage } from "@/contexts/LanguageContext";
 
 type GroupShortcutsProps = {
   groupKey: string;
@@ -21,6 +22,7 @@ type GroupShortcutsProps = {
 const GroupShortcuts = ({ groupKey, title, description }: GroupShortcutsProps) => {
 
   const { hasPermission } = usePermissions();
+  const { t } = useLanguage();
   const group = navigationGroups.find((g) => g.key === groupKey);
 
   if (!group || (group.module && !hasPermission(group.module, "view"))) {
@@ -36,9 +38,9 @@ const GroupShortcuts = ({ groupKey, title, description }: GroupShortcutsProps) =
       <div className="mb-6 text-center">
         <h2 className="mb-1 flex items-center justify-center gap-2 text-2xl font-bold">
           <group.icon className="home-section-icon h-7 w-7" />
-          {title}
+          {t(title)}
         </h2>
-        <p className="text-sm text-muted-foreground">{description}</p>
+        <p className="text-sm text-muted-foreground">{t(description)}</p>
       </div>
 
       <div className="grid grid-cols-2 gap-5 sm:grid-cols-3 lg:grid-cols-4">
@@ -55,7 +57,7 @@ const GroupShortcuts = ({ groupKey, title, description }: GroupShortcutsProps) =
               <span className="home-shortcut-icon">
                 <Icon className="h-14 w-14" />
               </span>
-              <span className="text-base font-bold leading-relaxed text-foreground">{child.title}</span>
+              <span className="text-base font-bold leading-relaxed text-foreground">{t(child.title)}</span>
             </Link>
           );
         })}

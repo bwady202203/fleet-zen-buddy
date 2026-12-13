@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
+import { useLanguage } from "@/contexts/LanguageContext";
 import SammanNavigation from "@/components/samman/SammanNavigation";
 import { SAMMAN_SCREEN_ITEMS } from "@/lib/sammanNavigation";
 
@@ -17,6 +18,7 @@ const numberFormat = new Intl.NumberFormat("ar-SA", { maximumFractionDigits: 2 }
 
 const SammanDashboard = () => {
   const { currentOrganizationId } = useAuth();
+  const { t } = useLanguage();
   const [todayCount, setTodayCount] = useState<number | null>(null);
   const [todayWeight, setTodayWeight] = useState<number | null>(null);
 
@@ -67,8 +69,8 @@ const SammanDashboard = () => {
         <header className="samman-overview-heading mb-8">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div>
-              <p className="text-sm font-semibold text-muted-foreground">برنامج الصمان</p>
-              <h1 className="mt-1 text-3xl font-extrabold sm:text-4xl">لوحة الصمان</h1>
+              <p className="text-sm font-semibold text-muted-foreground">{t("برنامج الصمان")}</p>
+              <h1 className="mt-1 text-3xl font-extrabold sm:text-4xl">{t("لوحة الصمان")}</h1>
             </div>
             <div className="flex items-center gap-2 rounded-lg bg-secondary px-4 py-2 text-sm font-bold backdrop-blur">
               <CalendarDays className="h-4 w-4" />
@@ -79,7 +81,7 @@ const SammanDashboard = () => {
           <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div className="rounded-lg bg-secondary px-4 py-3 backdrop-blur">
               <p className="flex items-center gap-2 text-xs font-bold text-muted-foreground">
-                <ClipboardList className="h-4 w-4" /> شحنات اليوم
+                <ClipboardList className="h-4 w-4" /> {t("شحنات اليوم")}
               </p>
               <p className="mt-1 text-2xl font-extrabold">
                 {todayCount === null ? "…" : numberFormat.format(todayCount)}
@@ -87,7 +89,7 @@ const SammanDashboard = () => {
             </div>
             <div className="rounded-lg bg-secondary px-4 py-3 backdrop-blur">
               <p className="flex items-center gap-2 text-xs font-bold text-muted-foreground">
-                <Scale className="h-4 w-4" /> وزن اليوم (كجم)
+                <Scale className="h-4 w-4" /> {t("وزن اليوم (كجم)")}
               </p>
               <p className="mt-1 text-2xl font-extrabold">
                 {todayWeight === null ? "…" : numberFormat.format(todayWeight)}
@@ -116,7 +118,7 @@ const SammanDashboard = () => {
                 >
                   <Icon className="h-10 w-10" />
                 </span>
-                <h2 className="text-base font-extrabold">{card.title}</h2>
+                <h2 className="text-base font-extrabold">{t(card.title)}</h2>
               </Link>
             );
           })}

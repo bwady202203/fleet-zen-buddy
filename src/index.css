@@ -336,6 +336,14 @@
 .transport-frame { border: 1px solid hsl(var(--primary) / .3); border-radius: 12px; background: hsl(var(--statement-paper)); box-shadow: var(--panel-shadow); }
 .transport-workspace-content { border-top: 3px solid hsl(var(--primary)); }
 .transport-section-heading { border-color: hsl(var(--primary) / .18); }
+/* Raised registration form: a tinted stage behind it and stacked edges give depth without changing the white form. */
+.transport-depth-stage { position: relative; isolation: isolate; border-radius: 20px; padding: 18px 14px 34px; background: radial-gradient(120% 90% at 50% 0%, hsl(var(--primary) / .1), hsl(var(--primary) / .03) 60%, transparent 100%); perspective: 1400px; }
+.transport-form-3d { position: relative; border-color: hsl(var(--primary) / .4); box-shadow: 0 1px 0 hsl(0 0% 100%) inset, 0 5px 0 -1px hsl(var(--primary) / .35), 0 10px 0 -3px hsl(var(--primary) / .18), 0 26px 34px -16px hsl(var(--primary) / .5), 0 52px 70px -34px hsl(var(--statement-ink) / .4); transition: transform 220ms ease, box-shadow 220ms ease; }
+.transport-form-3d::before { content: ""; position: absolute; inset: 22px 18px -20px; z-index: -1; border-radius: 18px; background: hsl(var(--primary) / .22); filter: blur(22px); pointer-events: none; }
+.transport-form-3d:focus-within { transform: translateY(-3px) rotateX(.6deg); box-shadow: 0 1px 0 hsl(0 0% 100%) inset, 0 6px 0 -1px hsl(var(--primary) / .4), 0 12px 0 -3px hsl(var(--primary) / .2), 0 34px 40px -18px hsl(var(--primary) / .55), 0 60px 80px -36px hsl(var(--statement-ink) / .45); }
+@media (max-width: 640px) { .transport-depth-stage { padding: 10px 6px 26px; } }
+@media (prefers-reduced-motion: reduce) { .transport-form-3d { transition: none; } .transport-form-3d:focus-within { transform: none; } }
+@media print { .transport-depth-stage { padding: 0; background: none; } .transport-form-3d, .transport-form-3d::before { box-shadow: none; background: none; filter: none; } }
 .transport-white-field { background: hsl(var(--statement-paper)); color: hsl(var(--statement-ink)); border-color: hsl(var(--statement-line)); height: 46px; box-shadow: var(--field-shadow); transition: border-color 180ms ease; }
 .transport-white-field:focus-visible { border-color: hsl(var(--ring)); }
 .transport-registration-form { --transport-input-ink: 0 0% 0%; }

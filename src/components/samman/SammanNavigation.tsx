@@ -1,9 +1,11 @@
 import { isSammanAddonTab, SAMMAN_SCREEN_ITEMS } from "@/lib/sammanNavigation";
 import { Link, useLocation } from "react-router-dom";
+import { useLanguage } from "@/contexts/LanguageContext";
 import "@/styles/samman.css";
 
 const SammanNavigation = () => {
   const { pathname, search } = useLocation();
+  const { t } = useLanguage();
   const currentTab = new URLSearchParams(search).get("tab") || "driver";
 
   return (
@@ -29,7 +31,7 @@ const SammanNavigation = () => {
               className="samman-nav-item samman-dimensional flex min-w-0 flex-col items-center justify-center gap-1.5 px-2 py-3 text-center text-xs font-bold sm:text-sm"
             >
               <Icon className="h-5 w-5 shrink-0" aria-hidden="true" />
-              <span className="leading-5">{item.title}</span>
+              <span className="leading-5">{t(item.title)}</span>
             </Link>
           );
         })}

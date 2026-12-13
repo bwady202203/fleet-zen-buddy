@@ -13,6 +13,7 @@ import { InvoicesProvider } from "@/contexts/InvoicesContext";
 import { AuthProvider } from "@/contexts/AuthContext";
 import { EmployeeTransactionsProvider } from "@/contexts/EmployeeTransactionsContext";
 import { PermissionsProvider } from "@/contexts/PermissionsContext";
+import { LanguageProvider } from "@/contexts/LanguageContext";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import SammanOnlyGuard from "@/components/SammanOnlyGuard";
 import { AppLayout } from "@/components/AppLayout";
@@ -163,6 +164,7 @@ const App = () => {
   
   return (
     <QueryClientProvider client={queryClient}>
+      <LanguageProvider>
       <AuthProvider>
         <EmployeeTransactionsProvider>
           <PermissionsProvider>
@@ -351,6 +353,7 @@ const App = () => {
             </PermissionsProvider>
           </EmployeeTransactionsProvider>
       </AuthProvider>
+      </LanguageProvider>
     </QueryClientProvider>
   );
 };
