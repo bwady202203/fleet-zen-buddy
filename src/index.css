@@ -105,6 +105,9 @@
   --samman-approval-color: 337 72% 34%;
   --samman-approval-surface: 336 90% 94%;
   --samman-approval-wave: 330 85% 83%;
+  --samman-transport-color: 24 90% 34%;
+  --samman-transport-surface: 28 100% 93%;
+  --samman-transport-wave: 27 95% 73%;
   --samman-highlight: 0 0% 100%;
   background: hsl(var(--background));
   color: hsl(var(--foreground));
@@ -132,6 +135,9 @@
   --samman-approval-color: 333 95% 86%;
   --samman-approval-surface: 334 38% 22%;
   --samman-approval-wave: 332 46% 36%;
+  --samman-transport-color: 28 100% 82%;
+  --samman-transport-surface: 24 48% 22%;
+  --samman-transport-wave: 25 65% 38%;
 }
 
 /* Raised Samman shortcuts: shared by the home grid and sticky navigation. */
@@ -157,6 +163,11 @@
   --samman-tile-color: var(--samman-approval-color);
   --samman-tile-surface: var(--samman-approval-surface);
   background: radial-gradient(ellipse at 120% -40%, transparent 53%, hsl(var(--samman-approval-wave) / .5) 54%, hsl(var(--samman-approval-wave) / .5) 59%, transparent 60%), radial-gradient(ellipse at -15% 130%, transparent 48%, hsl(var(--samman-approval-wave) / .4) 49%, hsl(var(--samman-approval-wave) / .4) 55%, transparent 56%), linear-gradient(145deg, hsl(var(--card)), hsl(var(--samman-approval-surface)));
+}
+.samman-theme .samman-dimensional[data-tone=transport] {
+  --samman-tile-color: var(--samman-transport-color);
+  --samman-tile-surface: var(--samman-transport-surface);
+  background: radial-gradient(ellipse at 120% -40%, transparent 53%, hsl(var(--samman-transport-wave) / .5) 54%, hsl(var(--samman-transport-wave) / .5) 59%, transparent 60%), radial-gradient(ellipse at -15% 130%, transparent 48%, hsl(var(--samman-transport-wave) / .4) 49%, hsl(var(--samman-transport-wave) / .4) 55%, transparent 56%), linear-gradient(145deg, hsl(var(--card)), hsl(var(--samman-transport-surface)));
 }
 .samman-theme .samman-dimensional .samman-home-icon {
   background: linear-gradient(145deg, hsl(var(--card)), hsl(var(--samman-tile-surface)));
