@@ -64,8 +64,8 @@
   transition: transform 160ms ease, background 160ms ease;
 }
 .samman-nav-item svg { color: hsl(var(--primary)); }
-.samman-nav-item:hover { background: hsl(var(--secondary)); transform: translateY(-2px); }
-.samman-nav-item[aria-current=page] {
+.samman-nav-item:not(.samman-dimensional):hover { background: hsl(var(--secondary)); transform: translateY(-2px); }
+.samman-nav-item:not(.samman-dimensional)[aria-current=page] {
   background: hsl(var(--primary));
   border-color: hsl(var(--primary));
   color: hsl(var(--primary-foreground));

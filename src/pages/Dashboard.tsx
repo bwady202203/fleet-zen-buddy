@@ -1,6 +1,6 @@
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Calculator, ClipboardCheck, CheckCircle2, Contact, Fuel, Users, Package, Truck, LogOut, Sparkles, Wallet, FileText, DollarSign, TrendingUp, BarChart3, PieChart, Activity, Shield, ShieldCheck, Receipt, Crown, Lock, Hash, Building2, Layers, Star } from "lucide-react";
+import { Calculator, Contact, Users, Package, Truck, LogOut, Sparkles, Wallet, FileText, DollarSign, TrendingUp, BarChart3, PieChart, Activity, Shield, ShieldCheck, Receipt, Crown, Lock, Hash, Building2, Layers, Star } from "lucide-react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { usePermissions } from "@/contexts/PermissionsContext";
@@ -12,6 +12,7 @@ import FavoriteShortcuts from "@/components/dashboard/FavoriteShortcuts";
 import GroupShortcuts from "@/components/dashboard/GroupShortcuts";
 import CustodyRequestDialog from "@/components/CustodyRequestDialog";
 import SammanDashboard from "@/components/dashboard/SammanDashboard";
+import { SAMMAN_SCREEN_ITEMS } from "@/lib/sammanNavigation";
 import { lazy, Suspense, useEffect, useState } from "react";
 
 const GroupApp = lazy(() => import("@/pages/accounting/GroupApp"));
@@ -234,20 +235,12 @@ const Dashboard = () => {
           <TabsContent value="samman" dir="rtl" className="samman-theme">
             <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
               {[
-                { title: "شحنة جديدة", path: "/samman/new" },
-                { title: "اعتماد شحنة", path: "/samman/approval", icon: CheckCircle2 },
-                { title: "الشحنات المعتمدة", path: "/samman/approved-shipments", icon: ClipboardCheck },
-                { title: "عرض الشحنات", path: "/samman/shipments" },
-                { title: "تسجيل حمولة نقل", path: "/samman/transport-register", icon: Truck },
-                { title: "السائقين", path: "/samman/data?tab=driver" },
-                { title: "السريال نمبر", path: "/samman/data?tab=serial" },
-                { title: "الإضافات", path: "/samman/data?tab=supplier", icon: Layers },
-                { title: "إعدادات الديزل", path: "/samman/diesel-settings", icon: Fuel },
-                { title: "برنامج كسارة مطور", path: "/accounting/crusher-pro" },
-                { title: "برنامج الكسارة", path: "/accounting/crusher" },
+                ...SAMMAN_SCREEN_ITEMS,
+                { title: "برنامج كسارة مطور", path: "/accounting/crusher-pro", tone: "default", icon: Truck },
+                { title: "برنامج الكسارة", path: "/accounting/crusher", tone: "default", icon: Truck },
               ].map((item) => (
                 <Link key={item.path} to={item.path}>
-                  <Card className="samman-home-card home-shortcut-card h-full">
+                  <Card data-tone={item.tone} className="samman-home-card home-shortcut-card samman-dimensional h-full">
                     <CardContent className="flex flex-col items-center gap-3 p-6 text-center">
                       <div className="samman-home-icon home-shortcut-icon">
                         {item.icon ? <item.icon className="h-12 w-12" /> : <Truck className="h-12 w-12" />}

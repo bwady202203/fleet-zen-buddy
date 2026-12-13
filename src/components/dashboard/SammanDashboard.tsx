@@ -2,49 +2,18 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   ClipboardList,
-  ClipboardCheck,
-  CheckCircle2,
-  Contact,
-  Fuel,
-  Truck,
-  Users,
-  Hash,
   Building2,
   PackageOpen,
+  Contact,
   Scale,
   CalendarDays,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import SammanNavigation from "@/components/samman/SammanNavigation";
+import { SAMMAN_SCREEN_ITEMS } from "@/lib/sammanNavigation";
 
 const numberFormat = new Intl.NumberFormat("ar-SA", { maximumFractionDigits: 2 });
-
-const bigCards = [
-  {
-    title: "شحنة جديدة",
-    description: "تسجيل شحنة في برنامج الصمان",
-    icon: Truck,
-    path: "/samman/new",
-  },
-  {
-    title: "عرض الشحنات",
-    description: "كل الشحنات مع الفواتير وملفات PDF",
-    icon: ClipboardList,
-    path: "/samman/shipments",
-  },
-];
-
-const dataCards = [
-  { title: "اعتماد شحنة", icon: CheckCircle2, path: "/samman/approval" },
-  { title: "الشحنات المعتمدة", icon: ClipboardCheck, path: "/samman/approved-shipments" },
-  { title: "السائقين", icon: Users, path: "/samman/data?tab=driver" },
-  { title: "السريال نمبر", icon: Hash, path: "/samman/data?tab=serial" },
-  { title: "الشركات", icon: Building2, path: "/samman/data?tab=company" },
-  { title: "الموردين", icon: PackageOpen, path: "/samman/data?tab=supplier" },
-  { title: "العملاء", icon: Contact, path: "/samman/data?tab=client" },
-  { title: "إعدادات الديزل", icon: Fuel, path: "/samman/diesel-settings" },
-];
 
 const SammanDashboard = () => {
   const { currentOrganizationId } = useAuth();
@@ -127,47 +96,32 @@ const SammanDashboard = () => {
           </div>
         </header>
 
-        <section className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          {bigCards.map((card) => {
+        <section className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
+          {[
+            ...SAMMAN_SCREEN_ITEMS,
+            { title: "الشركات", icon: Building2, path: "/samman/data?tab=company", tone: "default" },
+            { title: "الموردين", icon: PackageOpen, path: "/samman/data?tab=supplier", tone: "default" },
+            { title: "العملاء", icon: Contact, path: "/samman/data?tab=client", tone: "default" },
+          ].map((card) => {
             const Icon = card.icon;
             return (
               <Link
                 key={card.path}
                 to={card.path}
-                className="samman-home-card group border p-6 shadow-sm transition-all duration-300 motion-safe:hover:-translate-y-1 hover:shadow-xl"
+                data-tone={card.tone}
+                className="samman-home-card samman-dimensional group flex flex-col items-center gap-3 border p-5 text-center"
               >
                 <span
-                  className="samman-home-icon flex h-14 w-14 items-center justify-center rounded-lg transition-transform duration-300 motion-safe:group-hover:scale-110"
+                  className="samman-home-icon flex h-20 w-20 items-center justify-center rounded-lg"
                 >
-                  <Icon className="h-7 w-7" />
+                  <Icon className="h-10 w-10" />
                 </span>
-                <h2 className="mt-4 text-xl font-extrabold text-foreground">{card.title}</h2>
-                <p className="mt-1 text-sm text-muted-foreground">{card.description}</p>
+                <h2 className="text-base font-extrabold">{card.title}</h2>
               </Link>
             );
           })}
         </section>
 
-        <section className="mt-8">
-          <h2 className="mb-3 text-lg font-extrabold text-foreground">بيانات برنامج الصمان</h2>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            {dataCards.map((card) => {
-              const Icon = card.icon;
-              return (
-                <Link
-                  key={card.path}
-                  to={card.path}
-                  className="samman-home-card group flex flex-col items-center gap-2 border px-3 py-5 text-center transition-all duration-300 motion-safe:hover:-translate-y-1 hover:border-primary hover:shadow-md"
-                >
-                  <span className="samman-home-icon flex h-11 w-11 items-center justify-center rounded-lg transition-transform duration-300 motion-safe:group-hover:scale-110">
-                    <Icon className="h-5 w-5" />
-                  </span>
-                  <span className="text-sm font-bold text-foreground">{card.title}</span>
-                </Link>
-              );
-            })}
-          </div>
-        </section>
       </main>
     </div>
   );

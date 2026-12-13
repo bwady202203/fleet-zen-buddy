@@ -100,6 +100,12 @@
   --ring: 216 100% 50%;
   --samman-shadow: 0 2px 5px hsl(216 90% 45% / .12);
   --samman-active-shadow: 0 3px 8px hsl(216 100% 50% / .24);
+  --samman-shipment-color: 214 80% 36%;
+  --samman-shipment-surface: 210 100% 94%;
+  --samman-approval-color: 337 72% 34%;
+  --samman-approval-surface: 336 90% 94%;
+  --samman-approval-wave: 330 85% 83%;
+  --samman-highlight: 0 0% 100%;
   background: hsl(var(--background));
   color: hsl(var(--foreground));
   font-family: Cairo, sans-serif;
@@ -121,7 +127,58 @@
   --border: 222 35% 30%;
   --input: 220 40% 38%;
   --ring: 213 100% 65%;
+  --samman-shipment-color: 210 95% 82%;
+  --samman-shipment-surface: 215 48% 22%;
+  --samman-approval-color: 333 95% 86%;
+  --samman-approval-surface: 334 38% 22%;
+  --samman-approval-wave: 332 46% 36%;
 }
+
+/* Raised Samman shortcuts: shared by the home grid and sticky navigation. */
+.samman-theme .samman-dimensional {
+  --samman-tile-color: var(--primary);
+  --samman-tile-surface: var(--card);
+  --samman-tile-depth: 0 5px 0 hsl(var(--samman-tile-color) / .35), 0 10px 18px -9px hsl(var(--samman-tile-color) / .45), inset 0 1px 0 hsl(var(--samman-highlight) / .8);
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border: 1px solid hsl(var(--samman-tile-color) / .3);
+  border-radius: 8px;
+  background: linear-gradient(145deg, hsl(var(--card)), hsl(var(--samman-tile-surface)));
+  color: hsl(var(--samman-tile-color));
+  box-shadow: var(--samman-tile-depth);
+  transition: transform 180ms ease, box-shadow 180ms ease;
+}
+.samman-theme .samman-dimensional[data-tone=shipment] {
+  --samman-tile-color: var(--samman-shipment-color);
+  --samman-tile-surface: var(--samman-shipment-surface);
+}
+.samman-theme .samman-dimensional[data-tone=approval] {
+  --samman-tile-color: var(--samman-approval-color);
+  --samman-tile-surface: var(--samman-approval-surface);
+  background: radial-gradient(ellipse at 120% -40%, transparent 53%, hsl(var(--samman-approval-wave) / .5) 54%, hsl(var(--samman-approval-wave) / .5) 59%, transparent 60%), radial-gradient(ellipse at -15% 130%, transparent 48%, hsl(var(--samman-approval-wave) / .4) 49%, hsl(var(--samman-approval-wave) / .4) 55%, transparent 56%), linear-gradient(145deg, hsl(var(--card)), hsl(var(--samman-approval-surface)));
+}
+.samman-theme .samman-dimensional .samman-home-icon {
+  background: linear-gradient(145deg, hsl(var(--card)), hsl(var(--samman-tile-surface)));
+  border: 1px solid hsl(var(--samman-tile-color) / .2);
+  color: inherit;
+  box-shadow: 0 4px 0 hsl(var(--samman-tile-color) / .18), inset 0 2px 0 hsl(var(--samman-highlight) / .7);
+}
+.samman-theme .samman-dimensional svg {
+  color: inherit;
+  filter: drop-shadow(0 2px 0 hsl(var(--samman-tile-color) / .2));
+}
+.samman-theme .samman-dimensional[aria-current=page] {
+  outline: 2px solid hsl(var(--samman-tile-color));
+  outline-offset: 2px;
+  border-color: hsl(var(--samman-tile-color));
+}
+.samman-theme .samman-dimensional:focus-visible { outline: 2px solid hsl(var(--samman-tile-color)); outline-offset: 3px; }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .samman-theme .samman-dimensional:hover { transform: perspective(800px) translateY(-3px) rotateX(3deg); box-shadow: var(--samman-tile-depth); }
+  .samman-theme .samman-dimensional:active { transform: translateY(3px); }
+}
+@media (prefers-reduced-motion: reduce) { .samman-theme .samman-dimensional { transition: none; transform: none; } }
 
 /* Invoice paper keeps print contrast independent of the surrounding theme. */
 .load-invoice-preview {
