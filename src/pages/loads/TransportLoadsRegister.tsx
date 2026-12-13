@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import SammanNavigation from "@/components/samman/SammanNavigation";
 import SammanReturnLink from "@/components/samman/SammanReturnLink";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -35,7 +36,15 @@ export default function TransportLoadsRegister() {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
   const [page, setPage] = useState(0);
-  const [view, setView] = useState<View>("register");
+  const [searchParams, setSearchParams] = useSearchParams();
+  const requestedView = searchParams.get("tab");
+  const view: View = views.find(item => item.key === requestedView)?.key ?? "register";
+  const setView = (nextView: View) => setSearchParams(previous => {
+    const next = new URLSearchParams(previous);
+    if (nextView === "register") next.delete("tab");
+    else next.set("tab", nextView);
+    return next;
+  });
   const [kind, setKind] = useState<ContactKind | null>(null);
   const [contactSearch, setContactSearch] = useState("");
   const [preview, setPreview] = useState<TransportLoadDocumentData | null>(null);

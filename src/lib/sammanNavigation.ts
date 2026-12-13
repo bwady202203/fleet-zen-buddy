@@ -7,6 +7,7 @@ export const SAMMAN_SCREEN_ITEMS = [
   { title: "اعتماد شحنة", path: "/samman/approval", icon: CheckCircle2, tone: "approval" },
   { title: "الشحنات المعتمدة", path: "/samman/approved-shipments", icon: ClipboardCheck, tone: "approval" },
   { title: "حمولة نقل", path: "/samman/transport-register", icon: Truck, tone: "transport" },
+  { title: "سجل الحمولات", path: "/samman/transport-register?tab=loads", icon: ClipboardList, tone: "transport" },
   { title: "السائقين", path: "/samman/data?tab=driver", icon: Users, tone: "default", tab: "driver" },
   { title: "السريال نمبر", path: "/samman/data?tab=serial", icon: Hash, tone: "default", tab: "serial" },
   { title: "الإضافات", path: "/samman/data?tab=supplier", icon: Layers, tone: "default", tab: "addons" },

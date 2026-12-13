@@ -111,6 +111,7 @@ export const navigationGroups: NavigationGroup[] = [
       { title: "اعتماد شحنة", path: "/samman/approval", icon: CheckCircle2 },
       { title: "الشحنات المعتمدة", path: "/samman/approved-shipments", icon: ClipboardCheck },
       { title: "حمولة نقل", path: "/samman/transport-register", icon: Truck },
+      { title: "سجل الحمولات", path: "/samman/transport-register?tab=loads", icon: ClipboardList },
       { title: "السائقين", path: "/samman/data?tab=driver" },
       { title: "السريال نمبر", path: "/samman/data?tab=serial" },
       { title: "الإضافات", path: "/samman/data?tab=supplier", icon: Layers },
@@ -692,7 +693,9 @@ export function SystemNavigationSidebar({ onExportFleet }: SystemNavigationSideb
                         <SidebarMenuSub className="mr-4 ml-0 border-r border-l-0 pr-3 pl-0">
                           {group.children.map((child) => {
                             const ChildIcon = child.icon;
-                            const active = isPathActive(location.pathname, child.path);
+                            const active = child.path.startsWith("/samman/transport-register")
+                              ? location.pathname === "/samman/transport-register" && (new URLSearchParams(location.search).get("tab") || "register") === (new URLSearchParams(child.path.split("?")[1]).get("tab") || "register")
+                              : isPathActive(location.pathname, child.path);
                             return (
                               <SidebarMenuSubItem key={`${group.key}-${child.path}-${child.title}`}>
                                 <SidebarMenuSubButton asChild isActive={active} className={cn("h-10 transition-colors", colors.hover)}>

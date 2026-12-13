@@ -11,7 +11,10 @@ const SammanNavigation = () => {
       <div className="container mx-auto grid max-w-5xl grid-cols-3 gap-2 px-4 py-3 sm:grid-cols-6">
         {SAMMAN_SCREEN_ITEMS.map((item) => {
           const Icon = item.icon;
-          const active = item.tab === "addons"
+          const [itemPath, itemSearch] = item.path.split("?");
+          const active = itemPath === "/samman/transport-register"
+            ? pathname === itemPath && (new URLSearchParams(search).get("tab") || "register") === (new URLSearchParams(itemSearch).get("tab") || "register")
+            : item.tab === "addons"
             ? (pathname === "/samman/data" && isSammanAddonTab(currentTab)) || pathname.startsWith("/samman/clients/")
             : item.tab
               ? pathname === "/samman/data" && currentTab === item.tab
