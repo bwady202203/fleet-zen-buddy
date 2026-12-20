@@ -27,7 +27,10 @@ import { supabase } from "@/integrations/supabase/client";
 import { Link } from "react-router-dom";
 import { ArrowRight, Printer, Calendar, CalendarClock, CalendarRange, Plus, Layers, Trash2, Building2, Store, Filter, Search, Eye, EyeOff, FileSpreadsheet, FileDown, ScrollText, CheckCircle2, AlertTriangle } from "lucide-react";
 import { toast } from "sonner";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import TrialBalancePrintPreview from "@/components/TrialBalancePrintPreview";
+import { useAuth } from "@/contexts/AuthContext";
+import { CONFIRMATION_CODE_HINT, isDeletionConfirmationCodeValid } from "@/lib/confirmationCodes";
 
 interface Account {
   id: string;
@@ -62,6 +65,8 @@ interface JournalLine {
 }
 
 const TrialBalance = () => {
+  const queryClient = useQueryClient();
+  const { currentOrganizationId } = useAuth();
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [journalEntries, setJournalEntries] = useState<JournalEntry[]>([]);
   const [journalLines, setJournalLines] = useState<JournalLine[]>([]);
@@ -100,9 +105,55 @@ const TrialBalance = () => {
   const [newAccountNameAr, setNewAccountNameAr] = useState("");
   const [newAccountNameEn, setNewAccountNameEn] = useState("");
   
-  // Delete Level 4 Accounts Dialog
+  // حذف الحسابات الفارغة فقط، بعد مراجعة قاعدة البيانات لكل الروابط والحركات.
   const [deleteDialog, setDeleteDialog] = useState(false);
   const [deleteSecretCode, setDeleteSecretCode] = useState("");
+
+  const emptyAccountsQuery = useQuery({
+    queryKey: ["empty-chart-accounts", currentOrganizationId],
+    enabled: deleteDialog && Boolean(currentOrganizationId),
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc("delete_empty_chart_accounts", {
+        p_organization_id: currentOrganizationId!,
+        p_confirm: false,
+      });
+      if (error) throw error;
+      return data || [];
+    },
+  });
+
+  const deleteEmptyAccounts = useMutation({
+    mutationFn: async () => {
+      if (!currentOrganizationId) throw new Error("لم يتم تحديد الشركة");
+      const { data, error } = await supabase.rpc("delete_empty_chart_accounts", {
+        p_organization_id: currentOrganizationId,
+        p_confirm: true,
+      });
+      if (error) throw error;
+      return data || [];
+    },
+    onSuccess: (deletedAccounts) => {
+      toast.success(deletedAccounts.length > 0
+        ? `تم حذف ${deletedAccounts.length} حساب فارغ بنجاح`
+        : "لا توجد حسابات فارغة قابلة للحذف");
+      setDeleteDialog(false);
+      setDeleteSecretCode("");
+      void queryClient.invalidateQueries({ queryKey: ["empty-chart-accounts", currentOrganizationId] });
+      void fetchData();
+    },
+    onError: (error) => {
+      console.error("Error deleting empty accounts:", error);
+      toast.error("تعذر حذف الحسابات الفارغة؛ لم تتغير القيود اليومية");
+    },
+  });
+
+  const handleDeleteEmptyAccounts = () => {
+    if (!isDeletionConfirmationCodeValid(deleteSecretCode)) {
+      toast.error("رمز تأكيد الحذف غير صحيح");
+      return;
+    }
+    deleteEmptyAccounts.mutate();
+  };
 
   useEffect(() => {
     fetchData();
@@ -411,55 +462,6 @@ const TrialBalance = () => {
     } catch (error) {
       console.error('Error updating balance:', error);
       toast.error("حدث خطأ في تحديث الرصيد");
-    }
-  };
-
-  const handleDeleteLevel4AndJournals = async () => {
-    if (deleteSecretCode !== "6544743") {
-      toast.error("الرقم السري غير صحيح");
-      return;
-    }
-
-    try {
-      // Get all level 4 accounts
-      const level4Accounts = accounts.filter(acc => calculateLevel(acc) === 4);
-      const level4AccountIds = level4Accounts.map(acc => acc.id);
-
-      // Delete journal entry lines for level 4 accounts
-      if (level4AccountIds.length > 0) {
-        const { error: linesError } = await supabase
-          .from('journal_entry_lines')
-          .delete()
-          .in('account_id', level4AccountIds);
-
-        if (linesError) throw linesError;
-      }
-
-      // Delete all journal entries
-      const { error: entriesError } = await supabase
-        .from('journal_entries')
-        .delete()
-        .neq('id', '00000000-0000-0000-0000-000000000000'); // Delete all
-
-      if (entriesError) throw entriesError;
-
-      // Delete level 4 accounts
-      if (level4AccountIds.length > 0) {
-        const { error: accountsError } = await supabase
-          .from('chart_of_accounts')
-          .delete()
-          .in('id', level4AccountIds);
-
-        if (accountsError) throw accountsError;
-      }
-
-      toast.success("تم حذف حسابات المستوى الرابع والقيود اليومية بنجاح");
-      setDeleteDialog(false);
-      setDeleteSecretCode("");
-      fetchData();
-    } catch (error) {
-      console.error('Error deleting data:', error);
-      toast.error("حدث خطأ في عملية الحذف");
     }
   };
 
@@ -809,41 +811,74 @@ const TrialBalance = () => {
                   عرض أرصدة الحسابات والتحقق من التوازن
                 </p>} />
             <div className="flex flex-wrap gap-2">
-              <Dialog open={deleteDialog} onOpenChange={setDeleteDialog}>
+              <Dialog open={deleteDialog} onOpenChange={(open) => {
+                setDeleteDialog(open);
+                if (!open) setDeleteSecretCode("");
+              }}>
                 <DialogTrigger asChild>
                   <Button variant="destructive">
                     <Trash2 className="h-4 w-4 ml-2" />
-                    حذف البيانات
+                    حذف الحسابات الفارغة
                   </Button>
                 </DialogTrigger>
-                <DialogContent>
+                <DialogContent className="max-w-lg" dir="rtl">
                   <DialogHeader>
-                    <DialogTitle>⚠️ تحذير: حذف البيانات</DialogTitle>
+                    <DialogTitle>حذف الحسابات الفارغة</DialogTitle>
                   </DialogHeader>
                   <div className="grid gap-4 py-4">
-                    <div className="bg-destructive/10 p-4 rounded-lg">
-                      <p className="text-sm text-destructive font-medium">
-                        سيتم حذف:
+                    <div className="bg-muted p-4 rounded-lg space-y-2">
+                      <p className="text-sm font-medium">
+                        يشمل الحذف الحسابات الصفرية غير المرتبطة بأي حركة أو حساب فرعي أو سجل آخر فقط.
                       </p>
-                      <ul className="list-disc list-inside text-sm text-destructive mt-2 space-y-1">
-                        <li>جميع حسابات المستوى الرابع</li>
-                        <li>جميع القيود اليومية الحالية</li>
-                      </ul>
-                      <p className="text-sm text-destructive font-bold mt-3">
-                        ⚠️ هذا الإجراء لا يمكن التراجع عنه!
+                      <p className="text-sm text-muted-foreground">
+                        لن يتم حذف أو تعديل أي قيد يومية. راجع القائمة ثم أدخل رمز التأكيد.
                       </p>
                     </div>
-                    <div className="grid gap-2">
-                      <Label>الرقم السري *</Label>
-                      <Input 
-                        type="password"
-                        placeholder="أدخل الرقم السري للتأكيد"
-                        value={deleteSecretCode} 
-                        onChange={(e) => setDeleteSecretCode(e.target.value)} 
-                      />
-                      <p className="text-xs text-muted-foreground">
-                        أدخل الرقم السري المكون من 7 أرقام للمتابعة
+
+                    {emptyAccountsQuery.isLoading && (
+                      <p className="text-center text-sm text-muted-foreground py-4">جارٍ فحص الحسابات...</p>
+                    )}
+                    {emptyAccountsQuery.isError && (
+                      <div className="text-center space-y-3 py-2">
+                        <p className="text-sm text-destructive">تعذر فحص الحسابات الفارغة.</p>
+                        <Button type="button" variant="outline" size="sm" onClick={() => void emptyAccountsQuery.refetch()}>
+                          إعادة الفحص
+                        </Button>
+                      </div>
+                    )}
+                    {emptyAccountsQuery.isSuccess && emptyAccountsQuery.data.length === 0 && (
+                      <p className="text-center text-sm text-muted-foreground py-4">
+                        لا توجد حسابات فارغة قابلة للحذف.
                       </p>
+                    )}
+                    {emptyAccountsQuery.isSuccess && emptyAccountsQuery.data.length > 0 && (
+                      <div className="rounded-lg border">
+                        <div className="border-b bg-muted/50 px-3 py-2 text-sm font-semibold">
+                          الحسابات المؤهلة للحذف ({emptyAccountsQuery.data.length})
+                        </div>
+                        <ul className="max-h-56 overflow-y-auto divide-y">
+                          {emptyAccountsQuery.data.map((account) => (
+                            <li key={account.account_id} className="flex items-center gap-3 px-3 py-2 text-sm">
+                              <span className="font-mono text-primary" dir="ltr">{account.account_code}</span>
+                              <span>{account.account_name}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+
+                    <div className="grid gap-2">
+                      <Label htmlFor="empty-accounts-delete-code">رمز تأكيد الحذف *</Label>
+                      <Input
+                        id="empty-accounts-delete-code"
+                        type="password"
+                        inputMode="numeric"
+                        autoComplete="off"
+                        placeholder="أدخل رمز تأكيد الحذف"
+                        value={deleteSecretCode}
+                        onChange={(e) => setDeleteSecretCode(e.target.value)}
+                      />
+                      <p className="text-xs text-muted-foreground">تلميح: {CONFIRMATION_CODE_HINT}</p>
                     </div>
                   </div>
                   <DialogFooter>
@@ -853,12 +888,14 @@ const TrialBalance = () => {
                     }}>
                       إلغاء
                     </Button>
-                    <Button 
-                      variant="destructive" 
-                      onClick={handleDeleteLevel4AndJournals}
-                      disabled={!deleteSecretCode}
+                    <Button
+                      variant="destructive"
+                      onClick={handleDeleteEmptyAccounts}
+                      disabled={!deleteSecretCode || deleteEmptyAccounts.isPending || !emptyAccountsQuery.isSuccess || emptyAccountsQuery.data.length === 0}
                     >
-                      تأكيد الحذف
+                      {deleteEmptyAccounts.isPending
+                        ? "جارٍ الحذف..."
+                        : `حذف ${emptyAccountsQuery.data?.length || 0} حساب`}
                     </Button>
                   </DialogFooter>
                 </DialogContent>

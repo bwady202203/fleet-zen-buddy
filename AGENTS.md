@@ -38,6 +38,4 @@ Samman invoices get server-generated numbers and per-client material price snaps
 
 Samman screens stay scoped and centered; an insert trigger atomically consumes a serial and generates its replacement.
 - Samman vehicles and diesel share one table feeding shipment choices, avoiding drift.
-Invoice variants isolate registration from approval fields.
-
-Icon labels translate via LanguageContext/uiLanguage keyed by the Arabic label, so title-keyed lookups keep working.
+Icons: LanguageContext/uiLanguage keyed by Arabic.

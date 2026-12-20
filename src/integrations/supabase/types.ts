@@ -5993,6 +5993,15 @@ export type Database = {
           id: string
         }[]
       }
+      delete_empty_chart_accounts: {
+        Args: { p_confirm?: boolean; p_organization_id: string }
+        Returns: {
+          account_code: string
+          account_id: string
+          account_name: string
+          deleted: boolean
+        }[]
+      }
       generate_company_loads_report: {
         Args: { p_organization_id?: string; p_report_date: string }
         Returns: undefined
