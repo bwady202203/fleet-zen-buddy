@@ -20,6 +20,7 @@ export const UI_LABELS_EN: Record<string, string> = {
   "المحاسبة": "Accounting",
   "نمارق الريادة": "Namariq Al-Riyadah",
   "سلطان حمد الجهني": "Sultan Hamad Al-Juhani",
+  "مؤسسة راجي حمد الجهني": "Raji Hamad Al-Juhani Establishment",
   "الأسطول": "Fleet",
   "المفضلة": "Favorites",
   "الإحصائيات": "Statistics",

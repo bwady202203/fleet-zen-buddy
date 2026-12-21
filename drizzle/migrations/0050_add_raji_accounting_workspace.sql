@@ -1,0 +1,5 @@
+ALTER TABLE public.accounting_workspaces DROP CONSTRAINT accounting_workspaces_workspace_key_check;
+ALTER TABLE public.accounting_workspaces ADD CONSTRAINT accounting_workspaces_workspace_key_check CHECK (workspace_key IN ('namariq','sultan','raji'));
+CREATE OR REPLACE FUNCTION public.provision_independent_accounting() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path=public AS $$ BEGIN INSERT INTO public.accounting_workspaces(organization_id,workspace_key,name) VALUES(NEW.id,'namariq','نمارق الريادة'),(NEW.id,'sultan','سلطان حمد الجهني'),(NEW.id,'raji','مؤسسة راجي حمد الجهني') ON CONFLICT(organization_id,workspace_key) DO NOTHING; RETURN NEW; END $$;
+REVOKE ALL ON FUNCTION public.provision_independent_accounting() FROM PUBLIC,anon,authenticated;
+INSERT INTO public.accounting_workspaces(organization_id,workspace_key,name) SELECT id,'raji','مؤسسة راجي حمد الجهني' FROM public.organizations ON CONFLICT(organization_id,workspace_key) DO NOTHING;

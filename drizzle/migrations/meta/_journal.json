@@ -351,6 +351,13 @@
       "when": 1797876298528,
       "tag": "0049_provision_independent_accounting",
       "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "7",
+      "when": 1797877091195,
+      "tag": "0050_add_raji_accounting_workspace",
+      "breakpoints": true
     }
   ]
 }

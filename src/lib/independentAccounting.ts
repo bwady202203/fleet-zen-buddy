@@ -1,6 +1,7 @@
 export const ACCOUNTING_WORKSPACES = [
   { key: "namariq", name: "نمارق الريادة" },
   { key: "sultan", name: "سلطان حمد الجهني" },
+  { key: "raji", name: "مؤسسة راجي حمد الجهني" },
 ] as const;
 
 export const WORKSPACE_SCREENS = [

@@ -1,5 +1,10 @@
 import { test, expect } from "bun:test";
-import { validateWorkspaceJournal, workspaceAmountCents, workspaceLedger } from "./independentAccounting";
+import { ACCOUNTING_WORKSPACES, validateWorkspaceJournal, workspaceAmountCents, workspaceLedger } from "./independentAccounting";
+
+test("the three independent accounting sections have distinct workspace keys", () => {
+  expect(ACCOUNTING_WORKSPACES.map(w => w.name)).toEqual(["نمارق الريادة", "سلطان حمد الجهني", "مؤسسة راجي حمد الجهني"]);
+  expect(new Set(ACCOUNTING_WORKSPACES.map(w => w.key)).size).toBe(3);
+});
 
 test("workspace journals reject accounts from another workspace", () => {
   expect(validateWorkspaceJournal([{account_id:"other",debit:"10",credit:"",description:""},{account_id:"b",debit:"",credit:"10",description:""}], ["a","b"])).toContain("هذا القسم");
