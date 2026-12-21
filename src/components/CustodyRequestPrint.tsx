@@ -1,5 +1,6 @@
 import { createPortal } from "react-dom";
 import { createRoot } from "react-dom/client";
+import { flushSync } from "react-dom";
 import { numberToWords } from "@/lib/numberToWords";
 
 interface CustodyRequestPrintProps {
@@ -335,5 +336,22 @@ export const printCustodyRequest = (amount: number, date: string, requestNo?: st
 
 const CustodyRequestPrint = (props: CustodyRequestPrintProps) =>
   createPortal(<CustodyRequestDocument {...props} />, document.body);
+
+/** Render the same full-size document locally; never upload the request to share it. */
+export const createCustodyRequestPdf = async (props: CustodyRequestPrintProps) => {
+  const [{ default: html2canvas }, { jsPDF }] = await Promise.all([import("html2canvas"), import("jspdf")]);
+  const host = document.createElement("div");
+  host.style.cssText = "position:fixed;left:-10000px;top:0;width:210mm;pointer-events:none;";
+  document.body.appendChild(host);
+  const root = createRoot(host);
+  try {
+    flushSync(() => root.render(<CustodyRequestDocument {...props} />));
+    await document.fonts.ready;
+    const canvas = await html2canvas(host.firstElementChild as HTMLElement, { scale: 2, useCORS: true, backgroundColor: "#ffffff" });
+    const pdf = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
+    pdf.addImage(canvas.toDataURL("image/png"), "PNG", 0, 0, 210, 297);
+    return new File([pdf.output("blob")], `طلب-عهدة-${props.requestNo || "مسودة"}.pdf`, { type: "application/pdf" });
+  } finally { root.unmount(); host.remove(); }
+};
 
 export default CustodyRequestPrint;

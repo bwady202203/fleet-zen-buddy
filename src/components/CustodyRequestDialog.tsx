@@ -1,10 +1,10 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Eye, Printer, Wallet, Save, Plus, Mic, MicOff } from "lucide-react";
+import { Eye, Printer, Wallet, Save, Plus, Mic, MicOff, Share2 } from "lucide-react";
 import { Textarea } from "@/components/ui/textarea";
 import { useSpeechToText } from "@/hooks/useSpeechToText";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -13,8 +13,9 @@ import { useToast } from "@/hooks/use-toast";
 import { fetchCustodyRequests, saveCustodyRequest, type CustodyRequestRecord } from "@/lib/custodyRequests";
 import CustodyRequestRegister from "./CustodyRequestRegister";
 import { numberToWords } from "@/lib/numberToWords";
-import { printCustodyRequest } from "./CustodyRequestPrint";
+import { createCustodyRequestPdf, printCustodyRequest } from "./CustodyRequestPrint";
 import CustodyRequestPreview from "./CustodyRequestPreview";
+import { canPreviewCustodyAmount, custodyDocumentFields } from "@/lib/custodyRequestPreview";
 
 interface CustodyRequestDialogProps {
   open: boolean;
@@ -36,6 +37,9 @@ const CustodyRequestDialog = ({ open, onOpenChange }: CustodyRequestDialogProps)
   const [tab, setTab] = useState("new");
   const [savedRecord, setSavedRecord] = useState<CustodyRequestRecord | null>(null);
   const [saving, setSaving] = useState(false);
+  const [pdfFile, setPdfFile] = useState<File | null>(null);
+  const [pdfError, setPdfError] = useState(false);
+  const [sharing, setSharing] = useState(false);
   const queryKey = ["custody-requests", currentOrganizationId];
   const register = useQuery({
     queryKey,
@@ -45,6 +49,32 @@ const CustodyRequestDialog = ({ open, onOpenChange }: CustodyRequestDialogProps)
 
   const amount = parseFloat(amountRaw) || 0;
   const valid = Number.isFinite(amount) && amount > 0 && /^\d{4}-\d{2}-\d{2}$/.test(date);
+  const documentFields = savedRecord ? custodyDocumentFields(savedRecord) : { amount, date, requestNo, description };
+
+  useEffect(() => {
+    setPdfFile(null); setPdfError(false);
+    if (!open || !preview) return;
+    let cancelled = false;
+    createCustodyRequestPdf(documentFields).then(file => { if (!cancelled) setPdfFile(file); })
+      .catch(() => { if (!cancelled) setPdfError(true); });
+    return () => { cancelled = true; };
+  }, [open, preview, documentFields.amount, documentFields.date, documentFields.requestNo, documentFields.description]);
+
+  const sharePdf = async () => {
+    if (!pdfFile || sharing) return;
+    if (navigator.canShare?.({ files: [pdfFile] })) {
+      setSharing(true);
+      try { await navigator.share({ files: [pdfFile], title: "طلب عهدة" }); }
+      catch (error) { if ((error as DOMException).name !== "AbortError") toast({ title: "تعذرت المشاركة، استخدم تنزيل PDF وأرفقه في واتساب.", variant: "destructive" }); }
+      finally { setSharing(false); }
+    } else {
+      const url = URL.createObjectURL(pdfFile);
+      const link = document.createElement("a"); link.href = url; link.download = pdfFile.name;
+      document.body.appendChild(link); link.click(); link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 30000);
+      toast({ title: "تم تنزيل PDF، أرفقه في محادثة واتساب." });
+    }
+  };
 
   const resetForm = () => {
     speech.stop(); setAmountRaw(""); setDate(today()); setRequestNo(""); setDescription(""); setSavedRecord(null); setPreview(false); setTab("new");
@@ -63,7 +93,7 @@ const CustodyRequestDialog = ({ open, onOpenChange }: CustodyRequestDialogProps)
     try {
       const record = await saveCustodyRequest(currentOrganizationId, amount, date, description);
       speech.stop();
-      setSavedRecord(record); setRequestNo(record.request_number);
+      setSavedRecord(record); setRequestNo(record.request_number); setDescription(record.description || "");
       await queryClient.invalidateQueries({ queryKey });
       toast({ title: `تم حفظ طلب العهدة ${record.request_number}` });
       if (showPreview) setPreview(true);
@@ -176,6 +206,9 @@ const CustodyRequestDialog = ({ open, onOpenChange }: CustodyRequestDialogProps)
             </div>
 
             <div className="flex flex-wrap gap-2 justify-end">
+              <Button variant="outline" onClick={() => { speech.stop(); setPreview(true); }} disabled={!canPreviewCustodyAmount(amountRaw, date) || saving} className="gap-2">
+                <Share2 className="h-4 w-4" />مشاركة PDF على واتساب
+              </Button>
               {savedRecord ? <Button variant="outline" onClick={resetForm}><Plus className="h-4 w-4 ml-2" />طلب جديد</Button> : <Button variant="outline" onClick={() => { void handleSave(false); }} disabled={!valid || saving || !currentOrganizationId}><Save className="h-4 w-4 ml-2" />{saving ? "جارٍ الحفظ…" : "حفظ الطلب"}</Button>}
               <Button variant="outline" onClick={() => onOpenChange(false)}>
                 إغلاق
@@ -196,12 +229,18 @@ const CustodyRequestDialog = ({ open, onOpenChange }: CustodyRequestDialogProps)
               <Button variant="outline" onClick={() => setPreview(false)}>
                 رجوع
               </Button>
-              <Button onClick={handlePrint} className="gap-2">
+              {!savedRecord && <Button variant="outline" onClick={() => { void handleSave(true); }} disabled={saving || !currentOrganizationId}><Save className="h-4 w-4 ml-2" />{saving ? "جارٍ الحفظ…" : "حفظ الطلب"}</Button>}
+              <Button onClick={() => { void sharePdf(); }} disabled={!pdfFile || sharing || saving} className="gap-2">
+                <Share2 className="h-4 w-4" />{sharing ? "جارٍ المشاركة…" : "مشاركة PDF على واتساب"}
+              </Button>
+              <Button onClick={handlePrint} disabled={!savedRecord} className="gap-2">
                 <Printer className="h-4 w-4" />
                 طباعة / حفظ PDF
               </Button>
             </div>
-            <CustodyRequestPreview amount={amount} date={date} requestNo={requestNo} description={description} />
+            {!savedRecord && <p className="text-sm text-muted-foreground">معاينة مسودة غير محفوظة. احفظ الطلب للحصول على رقم رسمي، أو ارجع لاستكمال البيان.</p>}
+            <p className="text-xs text-muted-foreground">{pdfError ? "تعذر تجهيز PDF. ارجع ثم افتح المعاينة للمحاولة مرة أخرى." : !pdfFile ? "جارٍ تجهيز ملف PDF…" : "اختر واتساب من قائمة مشاركة الهاتف. إذا لم يدعم المتصفح المشاركة، يُنزّل الملف لإرفاقه يدويًا."}</p>
+            <CustodyRequestPreview {...documentFields} />
           </div>
         )}
       </DialogContent>
