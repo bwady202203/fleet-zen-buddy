@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -24,6 +24,12 @@ interface CustodyRequestDialogProps {
 
 const today = () => new Date().toISOString().slice(0, 10);
 
+const WhatsAppIcon = () => (
+  <svg viewBox="0 0 24 24" className="h-12 w-12" fill="currentColor" aria-hidden="true">
+    <path d="M20.52 3.48A11.86 11.86 0 0 0 12.04 0C5.46 0 .1 5.35.1 11.93c0 2.1.55 4.15 1.6 5.96L0 24l6.25-1.64a11.93 11.93 0 0 0 5.79 1.48h.01c6.58 0 11.94-5.35 11.94-11.93a11.86 11.86 0 0 0-3.47-8.43ZM12.04 21.82a9.9 9.9 0 0 1-5.04-1.38l-.36-.21-3.71.97.99-3.62-.23-.37a9.87 9.87 0 0 1-1.52-5.28c0-5.47 4.45-9.92 9.92-9.92a9.85 9.85 0 0 1 7.02 2.91 9.85 9.85 0 0 1 2.9 7.02c0 5.47-4.45 9.88-9.97 9.88Zm5.44-7.42c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.64.07-.3-.15-1.25-.46-2.38-1.47-.88-.79-1.48-1.76-1.65-2.06-.17-.3-.02-.46.13-.61.14-.13.3-.35.45-.52.15-.18.2-.3.3-.5.1-.2.05-.37-.03-.52-.07-.15-.67-1.62-.91-2.21-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.8.37-.27.3-1.04 1.02-1.04 2.49s1.07 2.89 1.22 3.09c.15.2 2.1 3.2 5.09 4.48.71.31 1.27.49 1.71.63.72.23 1.38.2 1.9.12.58-.09 1.76-.72 2.01-1.42.25-.7.25-1.3.17-1.42-.07-.12-.27-.2-.57-.35Z" />
+  </svg>
+);
+
 const CustodyRequestDialog = ({ open, onOpenChange }: CustodyRequestDialogProps) => {
   const { currentOrganizationId } = useAuth();
   const { toast } = useToast();
@@ -40,6 +46,7 @@ const CustodyRequestDialog = ({ open, onOpenChange }: CustodyRequestDialogProps)
   const [pdfFile, setPdfFile] = useState<File | null>(null);
   const [pdfError, setPdfError] = useState(false);
   const [sharing, setSharing] = useState(false);
+  const [shareBoxOpen, setShareBoxOpen] = useState(false);
   const queryKey = ["custody-requests", currentOrganizationId];
   const register = useQuery({
     queryKey,
@@ -206,7 +213,7 @@ const CustodyRequestDialog = ({ open, onOpenChange }: CustodyRequestDialogProps)
             </div>
 
             <div className="flex flex-wrap gap-2 justify-end">
-              <Button variant="outline" onClick={() => { speech.stop(); setPreview(true); }} disabled={!canPreviewCustodyAmount(amountRaw, date) || saving} className="gap-2">
+              <Button variant="outline" onClick={() => { speech.stop(); setPreview(true); setShareBoxOpen(true); }} disabled={!canPreviewCustodyAmount(amountRaw, date) || saving} className="gap-2">
                 <Share2 className="h-4 w-4" />مشاركة PDF على واتساب
               </Button>
               {savedRecord ? <Button variant="outline" onClick={resetForm}><Plus className="h-4 w-4 ml-2" />طلب جديد</Button> : <Button variant="outline" onClick={() => { void handleSave(false); }} disabled={!valid || saving || !currentOrganizationId}><Save className="h-4 w-4 ml-2" />{saving ? "جارٍ الحفظ…" : "حفظ الطلب"}</Button>}
@@ -230,7 +237,7 @@ const CustodyRequestDialog = ({ open, onOpenChange }: CustodyRequestDialogProps)
                 رجوع
               </Button>
               {!savedRecord && <Button variant="outline" onClick={() => { void handleSave(true); }} disabled={saving || !currentOrganizationId}><Save className="h-4 w-4 ml-2" />{saving ? "جارٍ الحفظ…" : "حفظ الطلب"}</Button>}
-              <Button onClick={() => { void sharePdf(); }} disabled={!pdfFile || sharing || saving} className="gap-2">
+              <Button onClick={() => setShareBoxOpen(true)} disabled={sharing || saving} className="gap-2">
                 <Share2 className="h-4 w-4" />{sharing ? "جارٍ المشاركة…" : "مشاركة PDF على واتساب"}
               </Button>
               <Button onClick={handlePrint} disabled={!savedRecord} className="gap-2">
@@ -243,6 +250,20 @@ const CustodyRequestDialog = ({ open, onOpenChange }: CustodyRequestDialogProps)
             <CustodyRequestPreview {...documentFields} />
           </div>
         )}
+        <Dialog open={open && shareBoxOpen} onOpenChange={setShareBoxOpen}>
+          <DialogContent className="w-[calc(100%-2rem)] max-w-sm rounded-xl text-center" dir="rtl">
+            <DialogHeader>
+              <DialogTitle className="text-center">مشاركة طلب العهدة</DialogTitle>
+              <DialogDescription className="text-center">اضغط أيقونة واتساب لمشاركة ملف PDF، ثم اختر واتساب والمستلم من قائمة الهاتف.</DialogDescription>
+            </DialogHeader>
+            <Button variant="outline" className="mx-auto h-auto w-36 flex-col gap-3 rounded-xl border-[hsl(var(--group-accounting))] py-5 text-[hsl(var(--group-accounting))]" disabled={!pdfFile || sharing || saving} onClick={() => { void sharePdf(); }}>
+              <WhatsAppIcon />
+              <span>{sharing ? "جارٍ المشاركة…" : "واتساب"}</span>
+            </Button>
+            <p className="text-xs text-muted-foreground" role="status">{pdfError ? "تعذر تجهيز الملف. أغلق المربع وأعد فتح المعاينة." : !pdfFile ? "جارٍ تجهيز ملف PDF…" : "الملف جاهز للمشاركة. إذا لم يدعم المتصفح المشاركة، يُنزّل لإرفاقه في واتساب."}</p>
+            <Button variant="ghost" onClick={() => setShareBoxOpen(false)}>العودة للمعاينة</Button>
+          </DialogContent>
+        </Dialog>
       </DialogContent>
     </Dialog>
   );
