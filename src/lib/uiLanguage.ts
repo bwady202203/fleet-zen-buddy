@@ -18,6 +18,7 @@ export const UI_LABELS_EN: Record<string, string> = {
   "المفكرة": "Notebook",
   "نظرة سريعة": "Quick Overview",
   "المحاسبة": "Accounting",
+  "شركة الرمال الناعمه": "Soft Sands Company",
   "نمارق الريادة": "Namariq Al-Riyadah",
   "سلطان حمد الجهني": "Sultan Hamad Al-Juhani",
   "مؤسسة راجي حمد الجهني": "Raji Hamad Al-Juhani Establishment",

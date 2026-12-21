@@ -135,11 +135,20 @@ const Dashboard = () => {
             </Button>
           </div>
             <TabsList className="dashboard-navigation-grid mb-8 h-auto w-full overflow-visible">
+            <div className="dashboard-company-row">
+              <TabsTrigger value="accounting" className="flex-1 gap-2"><span className="tab-ring" aria-hidden="true" />
+                <TabBurst /><Calculator className="h-7 w-7" aria-hidden="true" />{t("شركة الرمال الناعمه")}</TabsTrigger>
+              {hasPermission("accounting", "view") && ACCOUNTING_WORKSPACES.map(workspace => (
+                <TabsTrigger key={workspace.key} value={workspace.key} className="home-tab-independent-accounting gap-2 px-4">
+                  <span className="tab-ring" aria-hidden="true" /><TabBurst />
+                  <Building2 className="h-7 w-7" aria-hidden="true" />{t(workspace.name)}
+                </TabsTrigger>
+              ))}
+            </div>
+            <div className="dashboard-other-rows">
             <TabsTrigger value="notebook" className="home-tab-notebook flex-1 gap-2"><span className="tab-ring" aria-hidden="true" /><TabBurst /><FileText className="h-7 w-7" />{t("المفكرة")}</TabsTrigger>
             <TabsTrigger value="overview" className="flex-1 gap-2"><span className="tab-ring" aria-hidden="true" />
                 <TabBurst /><Activity className="h-7 w-7" aria-hidden="true" />{t("نظرة سريعة")}</TabsTrigger>
-            <TabsTrigger value="accounting" className="flex-1 gap-2"><span className="tab-ring" aria-hidden="true" />
-                <TabBurst /><Calculator className="h-7 w-7" aria-hidden="true" />{t("المحاسبة")}</TabsTrigger>
             <TabsTrigger value="loads" className="flex-1 gap-2"><span className="tab-ring" aria-hidden="true" />
                 <TabBurst /><Package className="h-7 w-7" aria-hidden="true" />{t("إدارة الحمولات")}</TabsTrigger>
             <TabsTrigger value="fleet" className="flex-1 gap-2"><span className="tab-ring" aria-hidden="true" />
@@ -173,12 +182,7 @@ const Dashboard = () => {
                 <Contact className="h-7 w-7" />
                 {t("العملاء")}
               </TabsTrigger>
-              {hasPermission("accounting", "view") && ACCOUNTING_WORKSPACES.map(workspace => (
-                <TabsTrigger key={workspace.key} value={workspace.key} className="home-tab-independent-accounting gap-2 px-4">
-                  <span className="tab-ring" aria-hidden="true" /><TabBurst />
-                  <Building2 className="h-7 w-7" aria-hidden="true" />{t(workspace.name)}
-                </TabsTrigger>
-              ))}
+            </div>
             </TabsList>
 
           <TabsContent value="overview" dir="rtl">
