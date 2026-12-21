@@ -330,6 +330,27 @@
       "when": 1797784838942,
       "tag": "0046_delete_empty_chart_accounts",
       "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "7",
+      "when": 1797876081249,
+      "tag": "0047_independent_accounting_workspaces",
+      "breakpoints": true
+    },
+    {
+      "idx": 48,
+      "version": "7",
+      "when": 1797876110086,
+      "tag": "0048_workspace_accounting_balances",
+      "breakpoints": true
+    },
+    {
+      "idx": 49,
+      "version": "7",
+      "when": 1797876298528,
+      "tag": "0049_provision_independent_accounting",
+      "breakpoints": true
     }
   ]
 }

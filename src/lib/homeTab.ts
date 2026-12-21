@@ -2,6 +2,7 @@ import { navigationGroups } from "@/components/SystemNavigationSidebar";
 import { ACCOUNTING_DASHBOARD_PATH } from "@/lib/accountingNavigation";
 import { LOADS_MANAGEMENT_PATH } from "@/lib/registerNavigation";
 import { getSammanReturnPath } from "@/lib/sammanNavigation";
+import { ACCOUNTING_WORKSPACES } from "@/lib/independentAccounting";
 
 export type HomeTab = "overview" | "accounting" | "loads" | "fleet" | "hr" | "favorites" | "statistics";
 
@@ -43,6 +44,8 @@ export const getHomeTabForPath = (pathname: string): HomeTab => {
 
 /** مسار الرجوع إلى الشاشة الرئيسية مع التبويب المناسب */
 export const getHomePathForPath = (pathname: string): string => {
+  const workspace = ACCOUNTING_WORKSPACES.find(w => pathname === `/independent-accounting/${w.key}` || pathname.startsWith(`/independent-accounting/${w.key}/`));
+  if (workspace) return `/?tab=${workspace.key}`;
   if (pathname === "/samman" || pathname.startsWith("/samman/")) return getSammanReturnPath();
   if (pathname === "/loads/list") return LOADS_MANAGEMENT_PATH;
   // العودة إلى بطاقات المحاسبة المالية في الشاشة الرئيسية

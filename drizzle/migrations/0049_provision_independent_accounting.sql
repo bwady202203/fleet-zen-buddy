@@ -1,0 +1,4 @@
+CREATE FUNCTION public.provision_independent_accounting() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path=public AS $$ BEGIN INSERT INTO public.accounting_workspaces(organization_id,workspace_key,name) VALUES(NEW.id,'namariq','نمارق الريادة'),(NEW.id,'sultan','سلطان حمد الجهني') ON CONFLICT(organization_id,workspace_key) DO NOTHING; RETURN NEW; END $$;
+REVOKE ALL ON FUNCTION public.provision_independent_accounting() FROM PUBLIC,anon,authenticated;
+CREATE TRIGGER provision_independent_accounting AFTER INSERT ON public.organizations FOR EACH ROW EXECUTE FUNCTION public.provision_independent_accounting();
+INSERT INTO public.accounting_workspaces(organization_id,workspace_key,name) SELECT o.id,v.key,v.name FROM public.organizations o CROSS JOIN(VALUES('namariq','نمارق الريادة'),('sultan','سلطان حمد الجهني')) v(key,name) ON CONFLICT(organization_id,workspace_key) DO NOTHING;

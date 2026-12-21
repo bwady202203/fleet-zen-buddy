@@ -18,6 +18,8 @@ export const UI_LABELS_EN: Record<string, string> = {
   "المفكرة": "Notebook",
   "نظرة سريعة": "Quick Overview",
   "المحاسبة": "Accounting",
+  "نمارق الريادة": "Namariq Al-Riyadah",
+  "سلطان حمد الجهني": "Sultan Hamad Al-Juhani",
   "الأسطول": "Fleet",
   "المفضلة": "Favorites",
   "الإحصائيات": "Statistics",

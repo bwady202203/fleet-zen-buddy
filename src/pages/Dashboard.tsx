@@ -11,6 +11,8 @@ import { StatsCard } from "@/components/StatsCard";
 import DashboardOverview from "@/components/dashboard/DashboardOverview";
 import FavoriteShortcuts from "@/components/dashboard/FavoriteShortcuts";
 import GroupShortcuts from "@/components/dashboard/GroupShortcuts";
+import IndependentAccountingShortcuts from "@/components/dashboard/IndependentAccountingShortcuts";
+import { ACCOUNTING_WORKSPACES } from "@/lib/independentAccounting";
 import CustodyRequestDialog from "@/components/CustodyRequestDialog";
 import SammanDashboard from "@/components/dashboard/SammanDashboard";
 import { SAMMAN_SCREEN_ITEMS } from "@/lib/sammanNavigation";
@@ -171,6 +173,12 @@ const Dashboard = () => {
                 <Contact className="h-7 w-7" />
                 {t("العملاء")}
               </TabsTrigger>
+              {hasPermission("accounting", "view") && ACCOUNTING_WORKSPACES.map(workspace => (
+                <TabsTrigger key={workspace.key} value={workspace.key} className="home-tab-independent-accounting gap-2 px-4">
+                  <span className="tab-ring" aria-hidden="true" /><TabBurst />
+                  <Building2 className="h-7 w-7" aria-hidden="true" />{t(workspace.name)}
+                </TabsTrigger>
+              ))}
             </TabsList>
 
           <TabsContent value="overview" dir="rtl">
@@ -193,6 +201,11 @@ const Dashboard = () => {
               titleIcon="text-emerald-600"
             />
           </TabsContent>
+          {hasPermission("accounting", "view") && ACCOUNTING_WORKSPACES.map(workspace => (
+            <TabsContent key={workspace.key} value={workspace.key} dir="rtl">
+              <IndependentAccountingShortcuts workspaceKey={workspace.key} name={workspace.name} />
+            </TabsContent>
+          ))}
 
           <TabsContent value="loads" dir="rtl">
             <GroupShortcuts

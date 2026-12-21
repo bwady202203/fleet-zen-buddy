@@ -14,6 +14,36 @@ export type Database = {
   }
   public: {
     Tables: {
+      accounting_workspaces: {
+        Row: {
+          id: string
+          name: string
+          organization_id: string
+          workspace_key: string
+        }
+        ComputedFields: never
+        Insert: {
+          id?: string
+          name: string
+          organization_id: string
+          workspace_key: string
+        }
+        Update: {
+          id?: string
+          name?: string
+          organization_id?: string
+          workspace_key?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "accounting_workspaces_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       advance_audit_logs: {
         Row: {
           action: string
@@ -5634,6 +5664,141 @@ export type Database = {
           },
         ]
       }
+      workspace_accounts: {
+        Row: {
+          account_type: string
+          code: string
+          id: string
+          name: string
+          parent_id: string | null
+          workspace_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          account_type: string
+          code: string
+          id?: string
+          name: string
+          parent_id?: string | null
+          workspace_id: string
+        }
+        Update: {
+          account_type?: string
+          code?: string
+          id?: string
+          name?: string
+          parent_id?: string | null
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "workspace_accounts_parent_id_workspace_id_fkey"
+            columns: ["parent_id", "workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspace_accounts"
+            referencedColumns: ["id", "workspace_id"]
+          },
+          {
+            foreignKeyName: "workspace_accounts_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "accounting_workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      workspace_journal_lines: {
+        Row: {
+          account_id: string
+          credit: number
+          debit: number
+          description: string
+          id: string
+          journal_id: string
+          workspace_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          account_id: string
+          credit?: number
+          debit?: number
+          description?: string
+          id?: string
+          journal_id: string
+          workspace_id: string
+        }
+        Update: {
+          account_id?: string
+          credit?: number
+          debit?: number
+          description?: string
+          id?: string
+          journal_id?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "workspace_journal_lines_account_id_workspace_id_fkey"
+            columns: ["account_id", "workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspace_accounts"
+            referencedColumns: ["id", "workspace_id"]
+          },
+          {
+            foreignKeyName: "workspace_journal_lines_journal_id_workspace_id_fkey"
+            columns: ["journal_id", "workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspace_journals"
+            referencedColumns: ["id", "workspace_id"]
+          },
+          {
+            foreignKeyName: "workspace_journal_lines_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "accounting_workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      workspace_journals: {
+        Row: {
+          created_at: string
+          created_by: string
+          date: string
+          description: string
+          entry_number: string
+          id: string
+          workspace_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by: string
+          date: string
+          description: string
+          entry_number: string
+          id?: string
+          workspace_id: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          date?: string
+          description?: string
+          entry_number?: string
+          id?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "workspace_journals_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "accounting_workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       zatca_certificates: {
         Row: {
           binary_security_token: string
@@ -5983,6 +6148,10 @@ export type Database = {
         Returns: undefined
       }
       calculate_account_level: { Args: { account_id: string }; Returns: number }
+      can_access_accounting_workspace: {
+        Args: { p_action?: string; p_workspace: string }
+        Returns: boolean
+      }
       create_journal_entry_with_number: {
         Args: { p_date: string; p_description: string }
         Returns: {
@@ -6063,6 +6232,16 @@ export type Database = {
       next_advance_number: { Args: Record<PropertyKey, never>; Returns: string }
       register_premium_load: { Args: { p_load: Json }; Returns: string }
       register_standard_load: { Args: { p_load: Json }; Returns: string }
+      save_workspace_journal: {
+        Args: {
+          p_date: string
+          p_description: string
+          p_journal?: string
+          p_lines: Json
+          p_workspace: string
+        }
+        Returns: string
+      }
       update_omar_quick_entry: {
         Args: {
           p_amount: number
@@ -6080,6 +6259,19 @@ export type Database = {
       verify_delivery_system_user: {
         Args: { p_password: string; p_username: string }
         Returns: boolean
+      }
+      workspace_trial_balance: {
+        Args: { p_from?: string; p_to?: string; p_workspace: string }
+        Returns: {
+          account_id: string
+          account_type: string
+          closing: number
+          code: string
+          credit: number
+          debit: number
+          name: string
+          opening: number
+        }[]
       }
     }
     Enums: {

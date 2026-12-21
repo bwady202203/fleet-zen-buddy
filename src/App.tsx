@@ -37,6 +37,7 @@ const CustodyCombinedStatement = lazy(() => import("./pages/custody/CustodyCombi
 const TransferRequests = lazy(() => import("./pages/accounting/TransferRequests"));
 const TransferRequestsArchive = lazy(() => import("./pages/accounting/TransferRequestsArchive"));
 const ChartOfAccounts = lazy(() => import("./pages/accounting/ChartOfAccounts"));
+const IndependentAccounting = lazy(() => import("./pages/accounting/IndependentAccounting"));
 const JournalEntries = lazy(() => import("./pages/accounting/JournalEntries"));
 const JournalEntriesReports = lazy(() => import("./pages/accounting/JournalEntriesReports"));
 const LedgerNew = lazy(() => import("./pages/accounting/LedgerNew"));
@@ -202,6 +203,7 @@ const App = () => {
                                   <Route path="/fleet" element={<Index />} />
                                   <Route path="/fleet/vehicles" element={<Vehicles />} />
                                   <Route path="/accounting" element={<Accounting />} />
+                                  <Route path="/independent-accounting/:workspaceKey/:screen" element={<IndependentAccounting />} />
                                   <Route path="/accounting/chart-of-accounts" element={<ChartOfAccounts />} />
                                   <Route path="/accounting/journal-entries" element={<JournalEntries />} />
                                   <Route path="/accounting/journal-entries/new" element={<JournalEntries />} />

@@ -45,6 +45,7 @@
 .dashboard-home .home-tabs [role="tab"][id$="-trigger-notebook"] { --home-color: var(--notebook-accent); }
 .dashboard-home .home-tabs [role="tab"][id$="-trigger-crusherData"], .dashboard-home .home-tabs [role="tab"][id$="-trigger-clients"] { --home-color: var(--home-clients); }
 .dashboard-home .home-tabs [role="tab"][id$="-trigger-groupApp"] { --home-color: var(--group-app-tab); }
+.dashboard-home .home-tabs [role="tab"].home-tab-independent-accounting { --home-color: var(--group-accounting); }
 .dashboard-home .dashboard-custody-button { height: 44px; flex-direction: row; border-radius: 8px; padding: 12px 16px; background: hsl(var(--group-custody)); color: hsl(var(--group-on-color)); box-shadow: var(--home-tile-shadow); }
 .dashboard-home .dashboard-custody-button:hover { background: hsl(var(--group-custody) / .9); }
 .dashboard-home .dashboard-custody-button svg { width: 22px; height: 22px; }
