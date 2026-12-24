@@ -9,7 +9,8 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
-import { Copy, Eye, EyeOff, Plus, Save, Trash2, Database } from "lucide-react";
+import { Copy, Eye, EyeOff, Plus, Save, Trash2, Database, ClipboardPaste } from "lucide-react";
+import { parseDataCardsPaste } from "@/lib/dataCardsPaste";
 
 type Row = {
   id: string; category: string; title: string; number: string; secret: string;
@@ -23,6 +24,7 @@ export default function DataCards() {
   const { requestDelete, DeleteDialog } = useDeleteConfirmation();
   const [rows, setRows] = useState<Row[]>([]);
   const [show, setShow] = useState<Record<string, boolean>>({});
+  const [pasteText, setPasteText] = useState("");
   const queryClient = useQueryClient();
   const queryKey = ["data-cards", currentOrganizationId, user?.id];
   const records = useQuery({ queryKey, enabled: !!currentOrganizationId && userRole === "admin", refetchOnWindowFocus: false, queryFn: async () => {
@@ -36,7 +38,7 @@ export default function DataCards() {
     return result;
   }});
   const loading = records.isLoading;
-  useEffect(() => { setRows([]); setShow({}); }, [currentOrganizationId, user?.id]);
+  useEffect(() => { setRows([]); setShow({}); setPasteText(""); }, [currentOrganizationId, user?.id]);
   useEffect(() => { if (records.data) setRows(previous => [...records.data.map(row => previous.find(item => item.id === row.id && item._dirty) ?? row), ...previous.filter(row => row._new)]); }, [records.data]);
 
   const upd = (id: string, k: keyof Row, v: string) =>
@@ -73,6 +75,19 @@ export default function DataCards() {
   }]);
 
   const copy = (v: string) => { navigator.clipboard.writeText(v); toast.success("تم النسخ"); };
+  const addPastedRows = () => {
+    try {
+      const values = parseDataCardsPaste(pasteText);
+      if (!values.length) return toast.error("الصق القيم أولًا");
+      setRows(previous => {
+        const lastOrder = Math.max(0, ...previous.map(row => row.sort_order));
+        return [...previous, ...values.map((value, index) => ({ ...value, id: crypto.randomUUID(), sort_order: lastOrder + index + 1, _new: true, _dirty: true }))];
+      });
+      setParams(previous => { previous.delete("search"); return previous; });
+      setPasteText("");
+      toast.success(`أُضيف ${values.length} صف للمراجعة؛ اضغط حفظ لكل صف لتسجيله`);
+    } catch (error) { toast.error(error instanceof Error ? error.message : "تعذر قراءة القيم"); }
+  };
   const categories = Array.from(new Set(rows.map((r) => r.category)));
   if (!categories.length) categories.push("عام");
 
@@ -83,16 +98,23 @@ export default function DataCards() {
         <div className="p-2 rounded-xl bg-primary text-primary-foreground"><Database className="h-6 w-6" /></div>
         <h1 className="text-2xl font-bold">داتا</h1>
       </div>
+      <section className="rounded-lg border border-primary/25 bg-card p-4 space-y-3">
+        <h2 className="font-semibold flex items-center gap-2"><ClipboardPaste className="h-5 w-5 text-primary" />لصق قيم من إكسل</h2>
+        <p id="data-paste-help" className="text-sm text-muted-foreground">انسخ الصفوف من إكسل دون صف العناوين، بهذا الترتيب: الاسم ← الرقم ← كلمة المرور ← الجوال ← القسم ← ملاحظات.</p>
+        <Textarea aria-label="القيم الملصقة من إكسل" aria-describedby="data-paste-help" value={pasteText} onChange={event => setPasteText(event.target.value)} rows={3} placeholder="الصق هنا باستخدام Ctrl + V" className="font-mono text-sm bg-background" />
+        <div className="flex flex-wrap items-center gap-3"><Button onClick={addPastedRows} disabled={!pasteText.trim() || !currentOrganizationId || userRole !== "admin" || loading}><Plus className="h-4 w-4 ml-2" />إضافة القيم للجدول</Button><Button variant="ghost" disabled={!pasteText} onClick={() => setPasteText("")}>مسح المربع</Button><span className="text-xs text-muted-foreground">تُضاف كصفوف جديدة غير محفوظة؛ لا تستبدل بياناتك الحالية.</span></div>
+      </section>
       <Input aria-label="بحث في داتا" placeholder="ابحث بالاسم أو الرقم أو القسم أو الجوال" value={search} onChange={e => setParams(previous => { previous.set("search", e.target.value); return previous; })} className="max-w-lg" />
       {records.isError && <p role="alert">تعذر تحميل البيانات <Button variant="outline" onClick={() => void records.refetch()}>إعادة المحاولة</Button></p>}
       {loading && <p className="text-muted-foreground">جاري التحميل...</p>}
       {categories.map(cat => (
         <section key={cat} className="space-y-3">
           <div className="flex items-center justify-between"><h2 className="text-lg font-semibold">{cat}</h2><Button size="sm" variant="outline" disabled={!currentOrganizationId || userRole !== "admin" || loading} onClick={() => add(cat)}><Plus className="h-4 w-4 ml-1" />إضافة سجل</Button></div>
-          <div className="rounded-xl border bg-card overflow-hidden"><Table className="min-w-[1000px] [&_td]:p-2 [&_th]:px-2">
-            <TableHeader><TableRow>{["الاسم", "الرقم", "كلمة المرور", "الجوال", "القسم", "ملاحظات", "الإجراءات"].map(label => <TableHead key={label} className="text-right bg-muted/50">{label}</TableHead>)}</TableRow></TableHeader>
-            <TableBody>{rows.filter(r => r.category === cat && [r.title, r.number, r.category, r.phone, r.notes].some(v => (v ?? "").toLowerCase().includes(search.toLowerCase().trim()))).map(r => (
+          <div className="rounded-sm border bg-card overflow-hidden"><Table aria-label={`جدول داتا ${cat}`} className="min-w-[1000px] border-collapse [&_td]:p-0 [&_td]:border [&_th]:border [&_th]:px-2 [&_input]:rounded-none [&_input]:border-0 [&_input]:shadow-none [&_input]:bg-transparent [&_textarea]:rounded-none [&_textarea]:border-0 [&_textarea]:min-h-10 [&_textarea]:bg-transparent [&_button]:shrink-0">
+            <TableHeader><TableRow><TableHead className="w-10 text-center bg-muted">#</TableHead>{["الاسم", "الرقم", "كلمة المرور", "الجوال", "القسم", "ملاحظات", "الإجراءات"].map((label, index) => <TableHead key={label} className="text-right bg-muted/70"><span className="block text-xs text-muted-foreground font-mono">{String.fromCharCode(65 + index)}</span>{label}</TableHead>)}</TableRow></TableHeader>
+            <TableBody>{rows.filter(r => r.category === cat && [r.title, r.number, r.category, r.phone, r.notes].some(v => (v ?? "").toLowerCase().includes(search.toLowerCase().trim()))).map((r, index) => (
               <TableRow key={r.id} className={r._dirty ? "bg-primary/5" : ""}>
+                <TableCell className="text-center bg-muted/40 text-xs text-muted-foreground font-mono">{index + 1}</TableCell>
                 <TableCell><Input aria-label="الاسم" value={r.title} className="w-32 font-semibold" onChange={e => upd(r.id, "title", e.target.value)} /></TableCell>
                 <TableCell><div className="flex"><Input aria-label="الرقم" value={r.number} dir="ltr" className="w-28" onChange={e => upd(r.id, "number", e.target.value)} /><Button aria-label="نسخ الرقم" size="icon" variant="ghost" onClick={() => copy(r.number)}><Copy className="h-4 w-4" /></Button></div></TableCell>
                 <TableCell><div className="flex"><Input aria-label="كلمة المرور" value={r.secret} dir="ltr" className="w-28" type={show[r.id] ? "text" : "password"} onChange={e => upd(r.id, "secret", e.target.value)} /><Button aria-label={show[r.id] ? "إخفاء كلمة المرور" : "إظهار كلمة المرور"} size="icon" variant="ghost" onClick={() => setShow(v => ({ ...v, [r.id]: !v[r.id] }))}>{show[r.id] ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}</Button><Button aria-label="نسخ كلمة المرور" size="icon" variant="ghost" onClick={() => copy(r.secret)}><Copy className="h-4 w-4" /></Button></div></TableCell>
