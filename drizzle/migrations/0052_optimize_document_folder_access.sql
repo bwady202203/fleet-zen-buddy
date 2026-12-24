@@ -1,0 +1,1 @@
+ALTER POLICY "org admins manage document folders" ON public.data_document_folders USING (public.user_in_org((select auth.uid()),organization_id) AND (select public.has_role((select auth.uid()),'admin'::public.app_role))) WITH CHECK (public.user_in_org((select auth.uid()),organization_id) AND (select public.has_role((select auth.uid()),'admin'::public.app_role)));

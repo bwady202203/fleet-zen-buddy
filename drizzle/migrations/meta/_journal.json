@@ -358,6 +358,20 @@
       "when": 1797877091195,
       "tag": "0050_add_raji_accounting_workspace",
       "breakpoints": true
+    },
+    {
+      "idx": 51,
+      "version": "7",
+      "when": 1798120178932,
+      "tag": "0051_data_document_folders",
+      "breakpoints": true
+    },
+    {
+      "idx": 52,
+      "version": "7",
+      "when": 1798120252630,
+      "tag": "0052_optimize_document_folder_access",
+      "breakpoints": true
     }
   ]
 }

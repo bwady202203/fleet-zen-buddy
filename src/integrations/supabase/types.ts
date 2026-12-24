@@ -1368,6 +1368,36 @@ export type Database = {
         }
         Relationships: []
       }
+      data_document_folders: {
+        Row: {
+          created_at: string
+          id: string
+          name: string
+          organization_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          name: string
+          organization_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          name?: string
+          organization_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "data_document_folders_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       data_documents: {
         Row: {
           created_at: string
@@ -1375,6 +1405,7 @@ export type Database = {
           file_name: string
           file_path: string
           file_size: number
+          folder_id: string | null
           id: string
           mime_type: string
           organization_id: string
@@ -1388,6 +1419,7 @@ export type Database = {
           file_name: string
           file_path: string
           file_size?: number
+          folder_id?: string | null
           id?: string
           mime_type: string
           organization_id: string
@@ -1400,6 +1432,7 @@ export type Database = {
           file_name?: string
           file_path?: string
           file_size?: number
+          folder_id?: string | null
           id?: string
           mime_type?: string
           organization_id?: string
@@ -1407,6 +1440,13 @@ export type Database = {
           updated_at?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "data_documents_folder_org_fk"
+            columns: ["organization_id", "folder_id"]
+            isOneToOne: false
+            referencedRelation: "data_document_folders"
+            referencedColumns: ["organization_id", "id"]
+          },
           {
             foreignKeyName: "data_documents_organization_id_fkey"
             columns: ["organization_id"]
