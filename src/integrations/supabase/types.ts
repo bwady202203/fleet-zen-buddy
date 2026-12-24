@@ -1407,6 +1407,7 @@ export type Database = {
           file_size: number
           folder_id: string | null
           id: string
+          is_important: boolean
           mime_type: string
           organization_id: string
           title: string
@@ -1421,6 +1422,7 @@ export type Database = {
           file_size?: number
           folder_id?: string | null
           id?: string
+          is_important?: boolean
           mime_type: string
           organization_id: string
           title: string
@@ -1434,6 +1436,7 @@ export type Database = {
           file_size?: number
           folder_id?: string | null
           id?: string
+          is_important?: boolean
           mime_type?: string
           organization_id?: string
           title?: string

@@ -23,5 +23,12 @@ describe("document folders and filters", () => {
   test("search and type combine", () => expect(filterDocuments(rows, { ...defaults, search: " عقد ", type: "pdf" }).map(r => r.id)).toEqual(["a", "c"]));
   test("newest date sort keeps all matching documents", () => expect(filterDocuments(rows, { ...defaults, sort: "newest" }).map(r => r.id)).toEqual(["c", "b", "a"]));
   test("moving a document changes its folder visibility", () => expect(filterDocuments(rows.map(r => r.id === "a" ? { ...r, folder_id: "two" } : r), { ...defaults, folder: "one" })).toEqual([]));
+  test("important filter combines with folder and type without hiding ordinary rows by default", () => {
+    const marked = rows.map(r => ({ ...r, is_important: r.id !== "b" }));
+    expect(filterDocuments(marked, defaults).map(r => r.id)).toEqual(["a", "b", "c"]);
+    expect(filterDocuments(marked, { ...defaults, importantOnly: true }).map(r => r.id)).toEqual(["a", "c"]);
+    expect(filterDocuments(marked, { ...defaults, importantOnly: true, folder: "two", type: "pdf" }).map(r => r.id)).toEqual(["c"]);
+    expect(filterDocuments(marked.map(r => ({ ...r, is_important: false })), { ...defaults, importantOnly: true })).toEqual([]);
+  });
   test("folder names reject blank and overlong names", () => { expect(validFolderName(" ")).toBe(false); expect(validFolderName("أ".repeat(101))).toBe(false); expect(validFolderName("  عقود  ")).toBe(true); });
 });

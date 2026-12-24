@@ -26,9 +26,9 @@ export function downloadDocument(blob: Blob, name: string) {
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 30000);
 }
-export function filterDocuments<T extends { id: string; title: string; folder_id: string | null; mime_type: string; created_at: string; file_size: number }>(rows: T[], options: { folder: string; search: string; type: string; sort: string }) {
+export function filterDocuments<T extends { id: string; title: string; folder_id: string | null; mime_type: string; created_at: string; file_size: number; is_important?: boolean }>(rows: T[], options: { folder: string; search: string; type: string; sort: string; importantOnly?: boolean }) {
   const search = options.search.trim().toLocaleLowerCase("ar");
-  const filtered = rows.filter(row => (options.folder === "all" || (options.folder === "none" ? !row.folder_id : row.folder_id === options.folder)) && row.title.toLocaleLowerCase("ar").includes(search) && (options.type === "all" || (options.type === "pdf" ? row.mime_type === "application/pdf" : row.mime_type.startsWith("image/"))));
+  const filtered = rows.filter(row => (!options.importantOnly || row.is_important === true) && (options.folder === "all" || (options.folder === "none" ? !row.folder_id : row.folder_id === options.folder)) && row.title.toLocaleLowerCase("ar").includes(search) && (options.type === "all" || (options.type === "pdf" ? row.mime_type === "application/pdf" : row.mime_type.startsWith("image/"))));
   if (options.sort === "name") filtered.sort((a, b) => a.title.localeCompare(b.title, "ar") || a.id.localeCompare(b.id));
   if (options.sort === "newest" || options.sort === "oldest") filtered.sort((a, b) => (options.sort === "oldest" ? 1 : -1) * a.created_at.localeCompare(b.created_at) || a.id.localeCompare(b.id));
   if (options.sort === "size") filtered.sort((a, b) => b.file_size - a.file_size || a.id.localeCompare(b.id));

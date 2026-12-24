@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { FileImage, Upload, ClipboardPaste, Download, Share2, Save, Trash2, Maximize2, Search, X, Loader2, Plus, Folder, FolderPlus, Pencil } from "lucide-react";
+import { FileImage, Upload, ClipboardPaste, Download, Share2, Save, Trash2, Maximize2, Search, X, Loader2, Plus, Folder, FolderPlus, Pencil, Star, Table2, LayoutGrid } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
@@ -17,6 +17,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useSearchParams } from "react-router-dom";
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from "@/components/ui/select";
 import { filterDocuments, validFolderName } from "@/lib/dataDocuments";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
 type Row = Tables<"data_documents"> & { url: string };
 type Pending = { id: string; file: File | null; title: string; url: string; mimeType: string };
@@ -46,6 +47,8 @@ export default function DataDocuments() {
   const folder = params.get("folder") ?? "all";
   const type = params.get("type") ?? "all";
   const sort = params.get("sort") ?? "manual";
+  const tableView = params.get("view") !== "cards";
+  const importantOnly = params.get("important") === "true";
   const setFilter = (key: string, value: string) => setParams(previous => { previous.set(key, value); return previous; });
   const queryClient = useQueryClient();
   const folderKey = ["data-document-folders", currentOrganizationId, user?.id];
@@ -77,6 +80,15 @@ export default function DataDocuments() {
     if (error) throw error;
     return data;
   }, onSuccess: data => { void queryClient.invalidateQueries({ queryKey: ["data-documents", currentOrganizationId, user?.id] }); setRows(previous => previous.map(row => row.id === data.id ? { ...row, folder_id: data.folder_id } : row)); toast.success("تم نقل المستند"); }, onError: () => toast.error("تعذر نقل المستند") });
+  const markImportant = useMutation({ mutationFn: async (row: Row) => {
+    const { data, error } = await supabase.from("data_documents").update({ is_important: !row.is_important }).eq("id", row.id).eq("organization_id", currentOrganizationId!).select().single();
+    if (error) throw error;
+    return data;
+  }, onSuccess: data => {
+    setRows(previous => previous.map(row => row.id === data.id ? { ...row, is_important: data.is_important } : row));
+    void queryClient.invalidateQueries({ queryKey: ["data-documents", currentOrganizationId, user?.id] });
+    toast.success(data.is_important ? "تم تمييز المستند كمهم" : "تم إلغاء تمييز المستند");
+  }, onError: () => toast.error("تعذر تحديث علامة المهم") });
   const [expanded, setExpanded] = useState<{ title: string; url: string; mime_type: string } | null>(null);
   const input = useRef<HTMLInputElement>(null);
   const { requestDelete, DeleteDialog } = useDeleteConfirmation();
@@ -198,7 +210,15 @@ export default function DataDocuments() {
     })();
   }, { title: "حذف المستند", description: `سيتم حذف «${row.title}» نهائيًا.` });
   const orderedRows = orderDocuments(rows, order);
-  const visibleRows = filterDocuments(orderedRows, { folder, search: query, type, sort });
+  const visibleRows = filterDocuments(orderedRows, { folder, search: query, type, sort, importantOnly });
+  const importanceButton = (row: Row) => <Button size="icon" variant={row.is_important ? "secondary" : "ghost"} aria-label={`${row.is_important ? "إلغاء تمييز" : "تمييز"} ${row.title} كمهم`} aria-pressed={row.is_important} disabled={markImportant.isPending} onClick={() => markImportant.mutate(row)}><Star className={`h-4 w-4 ${row.is_important ? "fill-primary text-primary" : "text-muted-foreground"}`} /></Button>;
+  const folderSelect = (row: Row) => <Select value={row.folder_id ?? "none"} disabled={moveToFolder.isPending || foldersQuery.isError || foldersQuery.isLoading} onValueChange={target => moveToFolder.mutate({ id: row.id, target })}><SelectTrigger aria-label={`مجلد ${row.title}`}><SelectValue placeholder="نقل إلى مجلد" /></SelectTrigger><SelectContent dir="rtl"><SelectItem value="none">بدون مجلد</SelectItem>{folders.map(item => <SelectItem key={item.id} value={item.id}>{item.name}</SelectItem>)}</SelectContent></Select>;
+  const documentActions = (row: Row) => <div className="flex gap-1">
+    <Button size="icon" variant="ghost" aria-label={`معاينة ${row.title}`} onClick={() => setExpanded(row)}><Maximize2 className="h-4 w-4" /></Button>
+    <Button size="icon" variant="ghost" aria-label={`مشاركة ${row.title}`} disabled={busy === row.id} onClick={() => void transfer(row, true)}><Share2 className="h-4 w-4" /></Button>
+    <Button size="icon" variant="ghost" aria-label={`تحميل ${row.title}`} disabled={busy === row.id} onClick={() => void transfer(row, false)}><Download className="h-4 w-4" /></Button>
+    <Button size="icon" variant="ghost" aria-label={`حذف ${row.title}`} className="text-destructive" disabled={busy === row.id} onClick={() => remove(row)}><Trash2 className="h-4 w-4" /></Button>
+  </div>;
   const activeFolder = folders.find(item => item.id === folder);
   const moveSaved = (id: string, direction: number) => {
     const ids = orderedRows.map(row => row.id), index = ids.indexOf(id), target = ids[index + direction];
@@ -237,24 +257,26 @@ export default function DataDocuments() {
     <div className="flex flex-wrap gap-3">
       <Select value={type} onValueChange={value => setFilter("type", value)}><SelectTrigger aria-label="نوع المستند" className="w-40"><SelectValue /></SelectTrigger><SelectContent dir="rtl"><SelectItem value="all">كل الأنواع</SelectItem><SelectItem value="pdf">PDF</SelectItem><SelectItem value="image">صور</SelectItem></SelectContent></Select>
       <Select value={sort} onValueChange={value => setFilter("sort", value)}><SelectTrigger aria-label="ترتيب المستندات" className="w-44"><SelectValue /></SelectTrigger><SelectContent dir="rtl"><SelectItem value="manual">ترتيب يدوي</SelectItem><SelectItem value="newest">الأحدث أولًا</SelectItem><SelectItem value="oldest">الأقدم أولًا</SelectItem><SelectItem value="name">الاسم</SelectItem><SelectItem value="size">الأكبر حجمًا</SelectItem></SelectContent></Select>
+      <Button variant={importantOnly ? "default" : "outline"} aria-pressed={importantOnly} onClick={() => setFilter("important", String(!importantOnly))}><Star className="h-4 w-4 ml-2" />المهمة فقط</Button>
+      <div className="flex gap-1"><Button variant={tableView ? "default" : "outline"} aria-pressed={tableView} onClick={() => setFilter("view", "table")}><Table2 className="h-4 w-4 ml-2" />عرض جدول</Button><Button variant={!tableView ? "default" : "outline"} aria-pressed={!tableView} onClick={() => setFilter("view", "cards")}><LayoutGrid className="h-4 w-4 ml-2" />عرض بطاقات</Button></div>
     </div>
     {loading ? <div className="py-12 flex justify-center"><Loader2 className="h-7 w-7 animate-spin text-primary" /></div> : loadError ? <div className="py-12 text-center space-y-3"><p>تعذر تحميل المستندات</p><Button variant="outline" onClick={() => void load()}>إعادة المحاولة</Button></div> : <>
       {!rows.length && <div className="py-16 text-center text-muted-foreground"><FileImage className="h-12 w-12 mx-auto mb-4" /><p>لا توجد مستندات محفوظة</p></div>}
       {rows.length > 0 && !visibleRows.length && <p className="text-muted-foreground py-8 text-center">لا توجد نتائج</p>}
-      <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={({ active, over }) => { if (over && sort === "manual" && !query && type === "all") persistOrder(moveDocument(orderedRows.map(row => row.id), String(active.id), String(over.id))); }}><SortableContext items={visibleRows.map(row => row.id)} strategy={rectSortingStrategy}>
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{visibleRows.map(row => <SortableDocumentCard key={row.id} id={row.id} title={row.title} disabled={saving || loading || sort !== "manual" || !!query || type !== "all"} first={orderedRows[0]?.id === row.id} last={orderedRows[orderedRows.length - 1]?.id === row.id} onMove={direction => moveSaved(row.id, direction)}>
+      {tableView ? visibleRows.length > 0 && <div className="rounded-xl border bg-card overflow-hidden"><Table aria-label="جدول المستندات"><TableHeader><TableRow><TableHead className="text-right">مهم</TableHead><TableHead className="text-right">اسم المستند</TableHead><TableHead className="text-right">المجلد</TableHead><TableHead className="text-right">النوع</TableHead><TableHead className="text-right">الحجم</TableHead><TableHead className="text-right">تاريخ الإضافة</TableHead><TableHead className="text-right">الإجراءات</TableHead></TableRow></TableHeader><TableBody>{visibleRows.map(row => <TableRow key={row.id} className={row.is_important ? "bg-primary/5" : ""}>
+        <TableCell>{importanceButton(row)}</TableCell><TableCell><div className="flex items-center gap-1 min-w-[200px]"><Input aria-label={`اسم ${row.title}`} value={titles[row.id] ?? row.title} onChange={event => setTitles(previous => ({ ...previous, [row.id]: event.target.value }))} /><Button size="icon" variant="ghost" aria-label={`حفظ اسم ${row.title}`} disabled={busy === row.id || titles[row.id] === undefined || titles[row.id] === row.title} onClick={() => void rename(row)}><Save className="h-4 w-4" /></Button></div></TableCell>
+        <TableCell className="min-w-[160px]">{folderSelect(row)}</TableCell><TableCell>{row.mime_type === "application/pdf" ? "PDF" : "صورة"}</TableCell><TableCell className="whitespace-nowrap">{(row.file_size / 1024).toLocaleString("ar-SA", { maximumFractionDigits: 0 })} ك.ب</TableCell><TableCell className="whitespace-nowrap">{new Date(row.created_at).toLocaleDateString("ar-SA", { calendar: "gregory" })}</TableCell><TableCell>{documentActions(row)}</TableCell>
+      </TableRow>)}</TableBody></Table></div> : <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={({ active, over }) => { if (over && sort === "manual" && !query && type === "all" && !importantOnly) persistOrder(moveDocument(orderedRows.map(row => row.id), String(active.id), String(over.id))); }}><SortableContext items={visibleRows.map(row => row.id)} strategy={rectSortingStrategy}>
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{visibleRows.map(row => <SortableDocumentCard key={row.id} id={row.id} title={row.title} disabled={saving || loading || sort !== "manual" || !!query || type !== "all" || importantOnly} first={orderedRows[0]?.id === row.id} last={orderedRows[orderedRows.length - 1]?.id === row.id} onMove={direction => moveSaved(row.id, direction)}>
         <DataDocumentPreview url={row.url} mimeType={row.mime_type} title={row.title} />
         <div className="p-3 space-y-3"><div className="flex items-center gap-2"><Input aria-label={`اسم ${row.title}`} value={titles[row.id] ?? row.title} onChange={event => setTitles(previous => ({ ...previous, [row.id]: event.target.value }))} className="font-semibold min-w-0" /><Button size="icon" variant="ghost" title="حفظ الاسم" aria-label={`حفظ اسم ${row.title}`} disabled={busy === row.id || titles[row.id] === undefined || titles[row.id] === row.title} onClick={() => void rename(row)}><Save className="h-4 w-4" /></Button></div>
-          <Select value={row.folder_id ?? "none"} disabled={moveToFolder.isPending || foldersQuery.isError} onValueChange={target => moveToFolder.mutate({ id: row.id, target })}><SelectTrigger aria-label={`مجلد ${row.title}`}><SelectValue placeholder="نقل إلى مجلد" /></SelectTrigger><SelectContent dir="rtl"><SelectItem value="none">بدون مجلد</SelectItem>{folders.map(item => <SelectItem key={item.id} value={item.id}>{item.name}</SelectItem>)}</SelectContent></Select>
+          {folderSelect(row)}
           <div className="flex flex-wrap justify-between items-center gap-2"><span className="text-xs text-muted-foreground">{row.mime_type === "application/pdf" ? "PDF" : "صورة"} · {(row.file_size / 1024).toLocaleString("ar-SA", { maximumFractionDigits: 0 })} ك.ب</span><div className="flex gap-1">
-            <Button size="icon" variant="ghost" title="معاينة" aria-label={`معاينة ${row.title}`} onClick={() => setExpanded(row)}><Maximize2 className="h-4 w-4" /></Button>
-            <Button size="icon" variant="ghost" title="مشاركة" aria-label={`مشاركة ${row.title}`} disabled={busy === row.id} onClick={() => void transfer(row, true)}><Share2 className="h-4 w-4" /></Button>
-            <Button size="icon" variant="ghost" title="تحميل" aria-label={`تحميل ${row.title}`} disabled={busy === row.id} onClick={() => void transfer(row, false)}><Download className="h-4 w-4" /></Button>
-            <Button size="icon" variant="ghost" title="حذف" aria-label={`حذف ${row.title}`} className="text-destructive" disabled={busy === row.id} onClick={() => remove(row)}><Trash2 className="h-4 w-4" /></Button>
+            {importanceButton(row)}{documentActions(row)}
           </div></div>
         </div>
       </SortableDocumentCard>)}</div>
-      </SortableContext></DndContext>
+      </SortableContext></DndContext>}
     </>}
     <Dialog open={!!expanded} onOpenChange={open => { if (!open) setExpanded(null); }}><DialogContent dir="rtl" className="max-w-4xl max-h-[90vh] overflow-auto"><DialogHeader><DialogTitle>{expanded?.title}</DialogTitle><DialogDescription>معاينة المستند</DialogDescription></DialogHeader>{expanded && <DataDocumentPreview url={expanded.url} mimeType={expanded.mime_type} title={expanded.title} expanded />}</DialogContent></Dialog>
     <Dialog open={!!folderDialog} onOpenChange={open => { if (!open && !folderMutation.isPending) setFolderDialog(null); }}><DialogContent dir="rtl"><DialogHeader><DialogTitle>{folderDialog?.id ? "تعديل اسم المجلد" : "مجلد جديد"}</DialogTitle><DialogDescription>نظّم مستندات الشركة في مجلدات؛ تبقى الملفات الحالية محفوظة.</DialogDescription></DialogHeader><form className="space-y-4" onSubmit={event => { event.preventDefault(); if (folderDialog) folderMutation.mutate(folderDialog); }}><Input aria-label="اسم المجلد" autoFocus maxLength={100} value={folderDialog?.name ?? ""} onChange={event => setFolderDialog(previous => previous ? { ...previous, name: event.target.value } : null)} /><Button type="submit" disabled={folderMutation.isPending || !validFolderName(folderDialog?.name ?? "")}>{folderMutation.isPending ? "جارٍ الحفظ…" : "حفظ المجلد"}</Button></form></DialogContent></Dialog>

@@ -1,0 +1,1 @@
+ALTER TABLE public.data_documents ADD COLUMN is_important boolean NOT NULL DEFAULT false;
