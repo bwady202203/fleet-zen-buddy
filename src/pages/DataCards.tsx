@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
-import { Copy, Eye, EyeOff, Plus, Save, Trash2, Database, ClipboardPaste } from "lucide-react";
+import { Copy, Plus, Save, Trash2, Database, ClipboardPaste } from "lucide-react";
 import { parseDataCardsPaste } from "@/lib/dataCardsPaste";
 
 type Row = {
@@ -23,7 +23,6 @@ export default function DataCards() {
   const search = params.get("search") ?? "";
   const { requestDelete, DeleteDialog } = useDeleteConfirmation();
   const [rows, setRows] = useState<Row[]>([]);
-  const [show, setShow] = useState<Record<string, boolean>>({});
   const [pasteText, setPasteText] = useState("");
   const queryClient = useQueryClient();
   const queryKey = ["data-cards", currentOrganizationId, user?.id];
@@ -38,7 +37,7 @@ export default function DataCards() {
     return result;
   }});
   const loading = records.isLoading;
-  useEffect(() => { setRows([]); setShow({}); setPasteText(""); }, [currentOrganizationId, user?.id]);
+  useEffect(() => { setRows([]); setPasteText(""); }, [currentOrganizationId, user?.id]);
   useEffect(() => { if (records.data) setRows(previous => [...records.data.map(row => previous.find(item => item.id === row.id && item._dirty) ?? row), ...previous.filter(row => row._new)]); }, [records.data]);
 
   const upd = (id: string, k: keyof Row, v: string) =>
@@ -117,7 +116,7 @@ export default function DataCards() {
                 <TableCell className="text-center bg-muted/40 text-xs text-muted-foreground font-mono">{index + 1}</TableCell>
                 <TableCell><Input aria-label="الاسم" value={r.title} className="w-32 font-semibold" onChange={e => upd(r.id, "title", e.target.value)} /></TableCell>
                 <TableCell><div className="flex"><Input aria-label="الرقم" value={r.number} dir="ltr" className="w-28" onChange={e => upd(r.id, "number", e.target.value)} /><Button aria-label="نسخ الرقم" size="icon" variant="ghost" onClick={() => copy(r.number)}><Copy className="h-4 w-4" /></Button></div></TableCell>
-                <TableCell><div className="flex"><Input aria-label="كلمة المرور" value={r.secret} dir="ltr" className="w-28" type={show[r.id] ? "text" : "password"} onChange={e => upd(r.id, "secret", e.target.value)} /><Button aria-label={show[r.id] ? "إخفاء كلمة المرور" : "إظهار كلمة المرور"} size="icon" variant="ghost" onClick={() => setShow(v => ({ ...v, [r.id]: !v[r.id] }))}>{show[r.id] ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}</Button><Button aria-label="نسخ كلمة المرور" size="icon" variant="ghost" onClick={() => copy(r.secret)}><Copy className="h-4 w-4" /></Button></div></TableCell>
+                <TableCell><div className="flex"><Input aria-label="كلمة المرور" value={r.secret} dir="ltr" className="w-28" type="text" onChange={e => upd(r.id, "secret", e.target.value)} /><Button aria-label="نسخ كلمة المرور" size="icon" variant="ghost" onClick={() => copy(r.secret)}><Copy className="h-4 w-4" /></Button></div></TableCell>
                 <TableCell><Input aria-label="الجوال" value={r.phone} dir="ltr" className="w-28" onChange={e => upd(r.id, "phone", e.target.value)} /></TableCell>
                 <TableCell><Input aria-label="القسم" value={r.category} className="w-24" onChange={e => upd(r.id, "category", e.target.value)} /></TableCell>
                 <TableCell><Textarea aria-label="ملاحظات" value={r.notes} rows={1} className="w-32" onChange={e => upd(r.id, "notes", e.target.value)} /></TableCell>
