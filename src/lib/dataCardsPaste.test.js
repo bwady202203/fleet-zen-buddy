@@ -14,3 +14,14 @@ test("blank input adds no rows and extra columns cannot silently lose data", () 
   expect(() => parseDataCardsPaste("a\tb\tc\td\te\tf\tg")).toThrow();
   expect(() => parseDataCardsPaste('"unfinished')).toThrow();
 });
+test("vertical values fill columns horizontally rather than separate rows", () => {
+  expect(parseDataCardsPaste("اسم\n0012\npass\n05001\nإدارية\nملاحظة\n")).toEqual([
+    { title: "اسم", number: "0012", secret: "pass", phone: "05001", category: "إدارية", notes: "ملاحظة" },
+  ]);
+});
+test("vertical lists wrap after six columns and preserve internal empty fields", () => {
+  expect(parseDataCardsPaste("أول\n0001\n\n05001\nعام\nملاحظة\nثاني\n0002")).toEqual([
+    { title: "أول", number: "0001", secret: "", phone: "05001", category: "عام", notes: "ملاحظة" },
+    { title: "ثاني", number: "0002", secret: "", phone: "", category: "عام", notes: "" },
+  ]);
+});

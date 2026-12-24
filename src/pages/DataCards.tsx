@@ -100,7 +100,7 @@ export default function DataCards() {
       </div>
       <section className="rounded-lg border border-primary/25 bg-card p-4 space-y-3">
         <h2 className="font-semibold flex items-center gap-2"><ClipboardPaste className="h-5 w-5 text-primary" />لصق قيم من إكسل</h2>
-        <p id="data-paste-help" className="text-sm text-muted-foreground">انسخ الصفوف من إكسل دون صف العناوين، بهذا الترتيب: الاسم ← الرقم ← كلمة المرور ← الجوال ← القسم ← ملاحظات.</p>
+        <p id="data-paste-help" className="text-sm text-muted-foreground">تُوزّع القيم أفقيًا بهذا الترتيب: الاسم ← الرقم ← كلمة المرور ← الجوال ← القسم ← ملاحظات. إذا كانت القيم تحت بعضها، يُملأ صف واحد بكل ست قيم؛ وصفوف إكسل متعددة الأعمدة تبقى كما هي دون العناوين.</p>
         <Textarea aria-label="القيم الملصقة من إكسل" aria-describedby="data-paste-help" value={pasteText} onChange={event => setPasteText(event.target.value)} rows={3} placeholder="الصق هنا باستخدام Ctrl + V" className="font-mono text-sm bg-background" />
         <div className="flex flex-wrap items-center gap-3"><Button onClick={addPastedRows} disabled={!pasteText.trim() || !currentOrganizationId || userRole !== "admin" || loading}><Plus className="h-4 w-4 ml-2" />إضافة القيم للجدول</Button><Button variant="ghost" disabled={!pasteText} onClick={() => setPasteText("")}>مسح المربع</Button><span className="text-xs text-muted-foreground">تُضاف كصفوف جديدة غير محفوظة؛ لا تستبدل بياناتك الحالية.</span></div>
       </section>
