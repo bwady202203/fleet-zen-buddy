@@ -52,6 +52,8 @@ import {
   generateZATCAQRBase64,
   formatAmount,
 } from "@/lib/zatcaQR";
+import { InvoiceDeleteDialog } from "@/components/InvoiceDeleteDialog";
+import { deleteInvoiceWithPassword } from "@/lib/invoiceDeletion";
 
 interface InvoiceItem {
   description: string;
@@ -120,6 +122,7 @@ const ZatcaInvoices = () => {
   });
 
   const [previewInv, setPreviewInv] = useState<ZInvoice | null>(null);
+  const [deletingInvoice, setDeletingInvoice] = useState<ZInvoice | null>(null);
 
   useEffect(() => {
     loadAll();
@@ -326,14 +329,11 @@ const ZatcaInvoices = () => {
     }
   };
 
-  const handleDelete = async (id: string) => {
-    if (!confirm("حذف هذه الفاتورة؟")) return;
-    const { error } = await supabase.from("zatca_invoices").delete().eq("id", id);
-    if (error) toast({ title: "خطأ", description: error.message, variant: "destructive" });
-    else {
-      toast({ title: "تم الحذف" });
-      loadAll();
-    }
+  const confirmDelete = async (password: string) => {
+    if (!deletingInvoice) return;
+    await deleteInvoiceWithPassword({ invoiceType: "zatca", id: deletingInvoice.id, password });
+    toast({ title: "تم الحذف" });
+    await loadAll();
   };
 
   if (loading) {
@@ -513,7 +513,7 @@ const ZatcaInvoices = () => {
                               <Button
                                 size="sm"
                                 variant="ghost"
-                                onClick={() => handleDelete(inv.id)}
+                                onClick={() => setDeletingInvoice(inv)}
                                 className="text-red-600 hover:text-red-700"
                                 title="حذف"
                               >
@@ -863,6 +863,12 @@ const ZatcaInvoices = () => {
           )}
         </DialogContent>
       </Dialog>
+      <InvoiceDeleteDialog
+        open={Boolean(deletingInvoice)}
+        onOpenChange={(open) => { if (!open) setDeletingInvoice(null); }}
+        invoiceNumber={deletingInvoice?.invoice_number}
+        onConfirm={confirmDelete}
+      />
     </div>
   );
 };

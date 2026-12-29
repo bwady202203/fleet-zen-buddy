@@ -18,6 +18,8 @@ import { CompanyPricesDialog } from "@/components/CompanyPricesDialog";
 import jsPDF from "jspdf";
 import html2canvas from "html2canvas";
 import * as XLSX from "xlsx";
+import { InvoiceDeleteDialog } from "@/components/InvoiceDeleteDialog";
+import { deleteInvoiceWithPassword } from "@/lib/invoiceDeletion";
 
 const LoadInvoices = () => {
   const { toast } = useToast();
@@ -46,6 +48,7 @@ const LoadInvoices = () => {
     notes: ''
   });
   const [items, setItems] = useState<any[]>([]);
+  const [deletingInvoice, setDeletingInvoice] = useState<any>(null);
   
   // Filters state
   const [filterStartDate, setFilterStartDate] = useState('');
@@ -529,40 +532,13 @@ const LoadInvoices = () => {
     setDialogOpen(true);
   };
 
-  const handleDeleteInvoice = async (invoiceId: string) => {
-    if (!confirm('هل أنت متأكد من حذف هذه الفاتورة؟')) return;
-
+  const confirmDeleteInvoice = async (password: string) => {
+    if (!deletingInvoice) return;
+    setLoading(true);
     try {
-      setLoading(true);
-
-      // Delete invoice items first
-      const { error: itemsError } = await supabase
-        .from('load_invoice_items')
-        .delete()
-        .eq('invoice_id', invoiceId);
-
-      if (itemsError) throw itemsError;
-
-      // Delete invoice
-      const { error: invoiceError } = await supabase
-        .from('load_invoices')
-        .delete()
-        .eq('id', invoiceId);
-
-      if (invoiceError) throw invoiceError;
-
-      toast({
-        title: "تم الحذف",
-        description: "تم حذف الفاتورة بنجاح"
-      });
-
-      loadData();
-    } catch (error: any) {
-      toast({
-        title: "خطأ",
-        description: error.message,
-        variant: "destructive"
-      });
+      await deleteInvoiceWithPassword({ invoiceType: "load", id: deletingInvoice.id, password });
+      toast({ title: "تم الحذف", description: "تم حذف الفاتورة بنجاح" });
+      await loadData();
     } finally {
       setLoading(false);
     }
@@ -1141,7 +1117,7 @@ const LoadInvoices = () => {
                       </TableCell>
                       <TableCell className="text-right">
                         <div className="flex gap-2 justify-end" dir="ltr">
-                          <Button size="sm" variant="outline" onClick={() => handleDeleteInvoice(invoice.id)} className="hover:bg-destructive/10 hover:text-destructive">
+                          <Button size="sm" variant="outline" onClick={() => setDeletingInvoice(invoice)} className="hover:bg-destructive/10 hover:text-destructive">
                             <Trash2 className="h-4 w-4" />
                           </Button>
                           <Button size="sm" variant="outline" onClick={() => handleEditInvoice(invoice)}>
@@ -1721,6 +1697,12 @@ const LoadInvoices = () => {
           </div>
         </DialogContent>
       </Dialog>
+      <InvoiceDeleteDialog
+        open={Boolean(deletingInvoice)}
+        onOpenChange={(open) => { if (!open) setDeletingInvoice(null); }}
+        invoiceNumber={deletingInvoice?.invoice_number}
+        onConfirm={confirmDeleteInvoice}
+      />
     </div>
   );
 };

@@ -12,6 +12,8 @@ import { Plus, Save, Trash2, Eye, Pencil, Search, X } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Combobox, ComboboxOption } from "@/components/ui/combobox";
 import { Separator } from "@/components/ui/separator";
+import { InvoiceDeleteDialog } from "@/components/InvoiceDeleteDialog";
+import { deleteInvoiceWithPassword } from "@/lib/invoiceDeletion";
 
 interface SparePart {
   id: string;
@@ -78,6 +80,7 @@ export default function MaintenancePurchaseInvoices() {
     }))
   });
   const [searchTerm, setSearchTerm] = useState('');
+  const [deletingInvoice, setDeletingInvoice] = useState<Invoice | null>(null);
   const { toast } = useToast();
 
   useEffect(() => {
@@ -523,30 +526,11 @@ export default function MaintenancePurchaseInvoices() {
     }
   };
 
-  const handleDelete = async (id: string) => {
-    if (!confirm('هل أنت متأكد من حذف هذه الفاتورة؟')) return;
-
-    try {
-      const { error } = await supabase
-        .from('maintenance_purchase_invoices')
-        .delete()
-        .eq('id', id);
-
-      if (error) throw error;
-
-      toast({
-        title: "نجح",
-        description: "تم حذف الفاتورة بنجاح",
-      });
-
-      loadInvoices();
-    } catch (error: any) {
-      toast({
-        title: "خطأ",
-        description: error.message,
-        variant: "destructive",
-      });
-    }
+  const confirmDelete = async (password: string) => {
+    if (!deletingInvoice?.id) return;
+    await deleteInvoiceWithPassword({ invoiceType: "maintenance", id: deletingInvoice.id, password });
+    toast({ title: "نجح", description: "تم حذف الفاتورة بنجاح" });
+    await loadInvoices();
   };
 
   const resetForm = () => {
@@ -658,7 +642,7 @@ export default function MaintenancePurchaseInvoices() {
                       <Button
                         size="sm"
                         variant="ghost"
-                        onClick={() => handleDelete(invoice.id!)}
+                        onClick={() => setDeletingInvoice(invoice)}
                       >
                         <Trash2 className="h-4 w-4" />
                       </Button>
@@ -913,6 +897,12 @@ export default function MaintenancePurchaseInvoices() {
           </div>
         </DialogContent>
       </Dialog>
+      <InvoiceDeleteDialog
+        open={Boolean(deletingInvoice)}
+        onOpenChange={(open) => { if (!open) setDeletingInvoice(null); }}
+        invoiceNumber={deletingInvoice?.invoice_number}
+        onConfirm={confirmDelete}
+      />
     </div>
   );
 }
